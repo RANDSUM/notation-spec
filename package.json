@@ -53,13 +53,14 @@
   ],
   "devDependencies": {
     "@randsum/roller": "file:./vendor/roller",
-    "@types/bun": "1.4.0",
+    "@types/bun": "1.4.5",
     "bunup": "0.16.32",
     "typescript": "7.0.2"
   },
   "scripts": {
     "build": "bunup && chmod +x dist/cli.js",
-    "test": "bun test",
+    "build:binaries": "bun scripts/build-binaries.ts",
+    "test": "bun test --parallel --randomize --reporter=junit --reporter-outfile=./junit.xml",
     "typecheck": "tsc --noEmit",
     "check": "bun run build && bun run typecheck && bun run test"
   },

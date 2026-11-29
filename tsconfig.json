@@ -33,6 +33,7 @@
   },
   "include": [
     "src/**/*",
+    "scripts/**/*",
     "examples/**/*",
     "__tests__/**/*",
     "package.json"
