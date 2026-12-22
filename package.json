@@ -18,10 +18,8 @@
   "type": "module",
   "exports": {
     ".": {
-      "import": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.js"
-      }
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     },
     "./vectors/*.json": "./vectors/*.json",
     "./schema/*.json": "./schema/*.json",
@@ -58,9 +56,9 @@
     "typescript": "7.1.0-dev.20261202.1"
   },
   "scripts": {
-    "build": "bunup && chmod +x dist/cli.js",
+    "build": "rm -rf dist && bunup && chmod +x dist/cli.js",
     "build:binaries": "bun scripts/build-binaries.ts",
-    "test": "bun test --parallel --randomize --reporter=junit --reporter-outfile=./junit.xml",
+    "test": "bun test --parallel --randomize",
     "typecheck": "tsc --noEmit",
     "check": "bun run build && bun run typecheck && bun run test"
   },
