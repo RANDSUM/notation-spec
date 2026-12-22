@@ -673,10 +673,13 @@ declare function notationToOptions(notationString: string): ParsedNotationOption
 /**
 * Converts roll options to RANDSUM dice notation string.
 *
+* A `sides` array becomes a custom die: `{ sides: ['fire', 'ice'] }` is
+* `1d{fire,ice}`. Numeric faces add up as their own values in notation.
+*
 * @template T - Type for custom dice faces
 * @param options - Roll options to convert
 * @returns Dice notation string (e.g., "4d6L", "2d20H+5")
-* @throws NotationParseError if generated notation is invalid
+* @throws NotationParseError if the generated notation is invalid, or a face cannot be written
 */
 declare function optionsToNotation<T = string>(options: RollOptions<T>): DiceNotation;
 /**
@@ -707,7 +710,11 @@ declare function modifiersToNotation(modifiers: ModifierOptions | undefined): st
 */
 declare function modifiersToDescription(modifiers: ModifierOptions | undefined): string[];
 /**
-* Detects common typos in dice notation.
+* Suggests a corrected spelling of invalid notation.
+*
+* A suggestion is always valid notation that differs from the input and keeps
+* every part of the roll. When no such spelling is known there is none, rather
+* than a guess that rolls something else.
 *
 * @param notation - Invalid notation to check
 * @returns Suggested correction, or undefined if no suggestion
