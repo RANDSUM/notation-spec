@@ -1,7 +1,7 @@
 {
   "name": "@randsum/roller",
-  "description": "TypeScript dice engine implementing the RANDSUM Dice Notation (RDN) specification for tabletop RPGs. Built from RANDSUM/randsum@59a2ccc7de59e25ff87c8c96bed0a8389a4da064 (the last roller change before the sync) for the reference adapter.",
-  "version": "5.1.0",
+  "description": "TypeScript dice engine implementing the RANDSUM Dice Notation (RDN) specification for tabletop RPGs. Built from RANDSUM/randsum@33a675fa43b5b758270db7a45e9e4c44c6040bbd (the last roller change before the sync) for the reference adapter.",
+  "version": "6.1.0",
   "private": true,
   "type": "module",
   "sideEffects": true,
