@@ -188,6 +188,11 @@ type GeometricDieNotation = `${"g" | "G"}${number}` | `${number}${"g" | "G"}${nu
 */
 type RollArgument<T = string> = RollOptions<T> | DiceNotation | FateDieNotation | PercentileDie | ZeroBiasNotation | CustomFacesNotation | DrawDieNotation | GeometricDieNotation | number;
 /**
+* Type for custom random number generators.
+* Must return a number in the range [0, 1).
+*/
+type RandomFn = () => number;
+/**
 * Record of a single modifier's effect on the dice pool.
 *
 * `added` and `removed` represent the frequency difference between
@@ -367,6 +372,10 @@ declare function diceMaximum(result: RollerRollResult | readonly RollRecord[]): 
 interface NotationLimits {
 	/** Most dice in any one pool. */
 	readonly maxDice?: number;
+	/** Most dice in the whole roll: every pool, times its repeats. */
+	readonly maxTotalDice?: number;
+	/** Most pools, counting each repeat (`x6` makes six). */
+	readonly maxPools?: number;
 	/** Most sides on any die. */
 	readonly maxSides?: number;
 	/** Longest notation string. */
@@ -374,8 +383,9 @@ interface NotationLimits {
 }
 /**
 * Why `notation` is over `limits`, in a sentence, or `undefined` when it is
-* within them. Check before `roll()` so one request cannot ask for a million
-* dice. Notation that does not parse is left to `validateNotation`.
+* within them. Check before `roll()`. It reads what the notation asks
+* for, not the dice explosions and rerolls add: cap those with `cappedRandom`.
+* Notation that does not parse is left to `validateNotation`.
 *
 * @example
 * ```ts
@@ -383,4 +393,15 @@ interface NotationLimits {
 * ```
 */
 declare function exceedsLimits(notation: string, limits: NotationLimits): string | undefined;
-export { NotationLimits, diceMaximum, exceedsLimits, removedDice };
+/**
+* A random source for `roll()` that throws a `RollError` after `maxDraws`
+* draws, so exploding and rerolled dice cannot run away. Make a new one for
+* each roll.
+*
+* @example
+* ```ts
+* roll('4d6!', { randomFn: cappedRandom(10_000) })
+* ```
+*/
+declare function cappedRandom(maxDraws: number, randomFn?: RandomFn): RandomFn;
+export { NotationLimits, cappedRandom, diceMaximum, exceedsLimits, removedDice };
