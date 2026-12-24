@@ -1,4 +1,0 @@
-import{t}from"./chunk-921qgje2.js";import{n,R}from"./chunk-afcnz1hp.js";var s=1e3,a=10;function c(o,e){if(!e.valid)throw new t(o,e.error?.message??"Invalid notation",void 0,e.error?{position:e.error.position}:void 0);[...e.repeats].reverse().forEach(({count:r,position:i},m)=>{if(m>=a)throw new t(o,`repeat nesting depth exceeds maximum of ${a}`,void 0,{position:i});if(r>s)throw new t(o,`repeat count ${r} exceeds maximum of ${s}`,void 0,{position:i,value:r})});let p=e.repeats.reduce((r,{count:i})=>r*i,1);if(p>s)throw new t(o,`repeats multiply to ${p}, over the maximum of ${s}`,void 0,{position:e.repeats[0]?.position??0,value:p});return e.repeats.reduce((r,{count:i})=>Array.from({length:i},()=>r).flat(),e.pools.map(R))}function O(o){return c(o,n(o))}
-export{c,O};
-
-//# debugId=99873F82D6DE3AF264756E2164756E21

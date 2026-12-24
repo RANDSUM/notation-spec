@@ -121,7 +121,7 @@
           "type": ["number", "null"]
         },
         "expectedResults": {
-          "description": "On a repeated notation (xN), in place of expectedPool and expectedTotal: the pool and total of each evaluation, in order.",
+          "description": "On a repeated notation (xN), in place of expectedPool, expectedTotal and expectedRecord: the pool, total and roll record of each evaluation, in order.",
           "type": "array",
           "minItems": 1,
           "items": {
@@ -137,9 +137,16 @@
               },
               "total": {
                 "type": "number"
+              },
+              "record": {
+                "$ref": "#/$defs/record"
               }
             }
           }
+        },
+        "expectedRecord": {
+          "description": "The roll record, for the Records profile (spec Section 10.9). On every result vector the reference implementation replays.",
+          "$ref": "#/$defs/record"
         },
         "expectedError": {
           "const": true,
@@ -165,6 +172,198 @@
             },
             "distinct": {
               "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "step": {
+      "description": "One step over a pool: the pool after it, where each die was before it, and the total where the step sets one. The first step names no modifier.",
+      "type": "object",
+      "required": ["pool", "origins"],
+      "additionalProperties": false,
+      "properties": {
+        "modifier": {
+          "type": "string",
+          "description": "The modifier's name in Appendix C."
+        },
+        "pool": {
+          "type": "array",
+          "items": {
+            "type": ["integer", "string"]
+          }
+        },
+        "origins": {
+          "type": "array",
+          "items": {
+            "type": ["integer", "null"],
+            "minimum": 0
+          }
+        },
+        "total": {
+          "type": "number"
+        }
+      }
+    },
+    "node": {
+      "description": "A node of the expression tree, with the value it produced.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind", "pool", "value"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "dice"
+            },
+            "pool": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "value": {
+              "type": ["number", "null"]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "value"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "number"
+            },
+            "value": {
+              "type": ["number", "null"]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "operand", "value"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "negate"
+            },
+            "operand": {
+              "$ref": "#/$defs/node"
+            },
+            "value": {
+              "type": ["number", "null"]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "operand", "value"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "parenthesis"
+            },
+            "operand": {
+              "$ref": "#/$defs/node"
+            },
+            "value": {
+              "type": ["number", "null"]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "operator", "left", "right", "value"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "operation"
+            },
+            "operator": {
+              "enum": ["+", "-", "*", "//", "%"]
+            },
+            "left": {
+              "$ref": "#/$defs/node"
+            },
+            "right": {
+              "$ref": "#/$defs/node"
+            },
+            "value": {
+              "type": ["number", "null"]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "factor", "operand", "value"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "multiplyTotal"
+            },
+            "factor": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "operand": {
+              "$ref": "#/$defs/node"
+            },
+            "value": {
+              "type": ["number", "null"]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "members", "steps", "value"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "group"
+            },
+            "members": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/node"
+              }
+            },
+            "steps": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/step"
+              }
+            },
+            "value": {
+              "type": ["number", "null"]
+            }
+          }
+        }
+      ]
+    },
+    "record": {
+      "description": "A roll record (spec Section 10.9): the expression tree, and the steps of each die expression in written order.",
+      "type": "object",
+      "required": ["expression", "pools"],
+      "additionalProperties": false,
+      "properties": {
+        "expression": {
+          "$ref": "#/$defs/node"
+        },
+        "pools": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["steps"],
+            "additionalProperties": false,
+            "properties": {
+              "steps": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/step"
+                }
+              }
             }
           }
         }

@@ -1,8 +1,11 @@
-/** The RDN faceted category of a modifier lexeme. */
-type ModifierCategory = "Core" | "Special" | "Order" | "Clamp" | "Map" | "Filter" | "Substitute" | "Generate" | "Accumulate" | "Scale" | "Reinterpret" | "Dispatch";
-type TokenCategory = ModifierCategory | "unknown";
+/** The RDN faceted category of a modifier (Appendix C). */
+type ModifierCategory = "Order" | "Clamp" | "Map" | "Filter" | "Substitute" | "Generate" | "Accumulate" | "Scale" | "Reinterpret" | "Dispatch";
+/** A token's category: a modifier's verb (Appendix C), or `Core` and `Special` for dice and syntax. */
+type ModifierCategory2 = ModifierCategory | "Core" | "Special";
+type TokenCategory = ModifierCategory2 | "unknown";
 interface Token {
 	readonly text: string;
+	/** The key of the token's entry in `@randsum/roller/docs`. */
 	readonly key: string;
 	readonly category: TokenCategory;
 	readonly start: number;
@@ -10,11 +13,8 @@ interface Token {
 	readonly description: string;
 }
 /**
-* Tokenize a notation string into positioned tokens.
-*
-* This is a direct view over the single cursor lexer (`scan`): the lexer produces
-* the positioned token stream, and this function only attaches human-readable
-* descriptions. There is no separate pattern table here anymore.
+* Splits notation into tokens that cover it end to end, each with its docs key,
+* category and description. Never throws.
 */
 declare function tokenize(notation: string): readonly Token[];
 export { Token, TokenCategory, tokenize };

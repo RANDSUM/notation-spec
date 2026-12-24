@@ -149,6 +149,42 @@ export function summarize(
   }
 }
 
+/**
+ * The Records profile (Section 10.9.1) for an implementation that claims `level`:
+ * the record of every vector and claim test the level requires must match.
+ * Unclaimed and unchecked, it counts nothing.
+ */
+export function recordsProfile(
+  file: ConformanceFile,
+  report: ConformanceReport,
+  claims: ClaimsReport | undefined,
+  level: number,
+  claimed: boolean
+): ProfileResult {
+  const levelOf = new Map(file.vectors.map(v => [v.id, v.conformanceLevel]))
+  const checked = report.outcomes.filter(o => o.record !== undefined)
+  const vectors = checked.filter(o => (levelOf.get(o.id) ?? 1) <= level)
+  const failing = vectors.filter(o => o.record?.passed !== true).map(o => o.id)
+  const tests = (claims?.tests ?? []).filter(t => t.records === true && t.unchecked !== true)
+  const required = tests.filter(t => t.required)
+  const failingTests = required.filter(t => t.status !== 'pass').map(t => t.id)
+  return {
+    name: 'Records',
+    claimed,
+    vectors: { total: vectors.length, passed: vectors.length - failing.length },
+    tests: { total: required.length, passed: required.length - failingTests.length },
+    problems: [
+      ...(claimed && checked.length === 0 ? ['no roll records checked: run with --records'] : []),
+      ...(failing.length === 0
+        ? []
+        : [`${failing.length} records do not match: ${idList(failing)}`]),
+      ...(failingTests.length === 0
+        ? []
+        : [`${failingTests.length} claim tests fail: ${idList(failingTests)}`])
+    ]
+  }
+}
+
 /** A test whose every notation must be rejected: required at every level. */
 const isRejection = (t: TestOutcome): boolean =>
   t.kind === 'reject' || (t.kind === 'same' && t.expectRejected === true)

@@ -218,45 +218,18 @@ interface InvalidValidationResult {
 * Result of notation validation.
 */
 type ValidationResult = ValidValidationResult | InvalidValidationResult;
-/**
-* Type guard that checks if a value is valid dice notation.
-*
-* Acceptance is decided by the single cursor parser (`parseNotation`): the string
-* must lex cleanly and satisfy the grammar (begins with a pool, no unknown tokens,
-* positive-integer magnitudes, at most one Count-family modifier). This is the
-* same pass that drives tokenize, validateNotation, notationToOptions and roll —
-* there is no separate strip-and-check regex system anymore.
-*
-* @param argument - Value to check
-* @returns True if argument is valid dice notation, false otherwise
-*
-* @example
-* ```ts
-* if (isDiceNotation("4d6L")) {
-*   // TypeScript knows this is DiceNotation here
-* }
-* ```
-*/
+/** Validates notation without rolling: valid means `roll()` rolls it. */
+declare function validateNotation(notation: string): ValidationResult;
+/** Whether a value is valid dice notation. */
 declare function isDiceNotation(argument: unknown): argument is DiceNotation;
 /**
 * Validates a string as DiceNotation, throwing if invalid.
 *
 * @param input - String to validate
 * @returns The input narrowed to DiceNotation
-* @throws NotationParseError if input is not valid dice notation
+* @throws NotationParseError with the reason, its position and a suggested fix when one is known
 */
 declare function notation(input: string): DiceNotation;
-/**
-* Validates dice notation and returns parsed information.
-*
-* Both validity and error position come from the single cursor parser, so an
-* invalid result reports the real character offset where parsing failed
-* (`error.position`) instead of a generic message.
-*
-* @param notation - String to validate as dice notation
-* @returns ValidationResult with valid flag and error (if invalid)
-*/
-declare function validateNotation(notation: string): ValidationResult;
 declare function validateInteger(value: number, name: string): asserts value is number;
 declare function validateRange(value: number, min: number, max: number, name: string): void;
 declare function validateNonNegative(value: number, name: string): void;

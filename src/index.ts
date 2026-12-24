@@ -7,11 +7,15 @@ export type {
   ConformanceLevels,
   ConformanceVector,
   ExpectedResult,
-  ReplayedRoll
+  RecordNode,
+  RecordStep,
+  ReplayedRoll,
+  RollRecordJson
 } from './types'
 export type {
   ClaimOutcome,
   ClaimStatus,
+  ClaimsOptions,
   ClaimsReport,
   TestOutcome,
   TestStatus
@@ -19,6 +23,7 @@ export type {
 export {
   claimOutcomes,
   formatClaimsReport,
+  isRecordsTest,
   judgeTest,
   requestsFor,
   requiredAt,
@@ -30,6 +35,8 @@ export type {
   ConformanceReport,
   Evaluate,
   LevelOutcome,
+  ProfileOutcome,
+  RunOptions,
   VectorOutcome,
   VectorRequest
 } from './runner'
@@ -37,9 +44,10 @@ export {
   badgeMarkdown,
   formatReport,
   judge,
+  recordDifference,
   requestFor,
   runConformance,
   score
 } from './runner'
 export type { ConformanceSummary, LayerSummary, ProfileResult } from './report'
-export { formatSummary, summarize } from './report'
+export { formatSummary, recordsProfile, summarize } from './report'

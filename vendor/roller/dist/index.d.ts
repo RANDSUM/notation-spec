@@ -117,7 +117,6 @@ interface CountOptions extends ComparisonOptions {
 	/** If true, below-threshold count subtracts from above-threshold count */
 	deduct?: boolean;
 }
-type ModifierConfig = number | number[] | boolean | "asc" | "desc" | ComparisonOptions | CountOptions | DropOptions | KeepOptions | ReplaceOptions | ReplaceOptions[] | RerollOptions | ExplodeLimitOptions | UniqueOptions;
 interface ModifierOptions {
 	/** Cap roll values to a range */
 	cap?: ComparisonOptions;
@@ -213,31 +212,6 @@ interface ParsedNotationOptions {
 * RDN §4.1), so the leading number may be omitted.
 */
 type DiceNotation = `${number | ""}${"d" | "D"}${number}${ModifierSuffix}`;
-/**
-* Configuration options for a dice roll.
-*
-* @template T - Type for custom dice faces (defaults to string)
-*/
-interface RollOptions<T = string> {
-	/** Number of dice to roll (default: 1) */
-	quantity?: number;
-	/** How this roll combines with others: 'add' or 'subtract' (default: 'add') */
-	arithmetic?: "add" | "subtract";
-	/** Number of sides, or array of custom face values */
-	sides: number | T[];
-	/** Modifiers to apply to the roll (drop, reroll, explode, etc.) */
-	modifiers?: ModifierOptions;
-	/**
-	* Optional identifier for this roll in multi-roll expressions.
-	* Default keys are auto-generated as "Roll 1", "Roll 2", etc.
-	*/
-	key?: string | undefined;
-	/**
-	* Optional annotation label for this roll (e.g. `"fire"` from `2d6[fire]`).
-	* Carried through to the roll record; does not affect the numeric result.
-	*/
-	label?: string | undefined;
-}
 /**
 * Successful validation result.
 */
@@ -375,7 +349,8 @@ type GeometricDieNotation = `${"g" | "G"}${number}` | `${number}${"g" | "G"}${nu
 * `validateNotation` or `roll()` decides whether the rest is valid.
 */
 type ExpressionNotation = `${"" | "+" | "-"}(${string}` | `${"" | "+" | "-"}{${string}` | `${number}${"*" | "+" | "-" | "%" | "//"}${string}` | `${number | ""}${"d" | "D"}${number}${"+" | "-" | "*" | "%" | "//"}${"(" | "{"}${string}`;
-type RollArgument<T = string> = RollOptions<T> | DiceNotation | ExpressionNotation | FateDieNotation | PercentileDie | ZeroBiasNotation | CustomFacesNotation | DrawDieNotation | GeometricDieNotation | number;
+/** One argument of `roll()`: dice notation, or a number of sides for one die. */
+type RollArgument<_T = string> = DiceNotation | ExpressionNotation | FateDieNotation | PercentileDie | ZeroBiasNotation | CustomFacesNotation | DrawDieNotation | GeometricDieNotation | number;
 /**
 * The die a draw is for, which the roller passes to its random source: `sides`,
 * and on a Fate or zero-bias die its faces in order. The draw picks the face at
@@ -401,42 +376,6 @@ interface RollConfig {
 	randomFn?: RandomFn;
 }
 /**
-* Record of a single modifier's effect on the dice pool.
-*
-* `added` and `removed` represent the frequency difference between
-* the dice pool before and after this modifier ran — values that
-* appear more frequently in the new pool go to `added`, less frequently to `removed`.
-*
-* @example
-* ```ts
-* // Roll [3, 5, 2, 6], drop lowest 1 (removes 2):
-* // log = { modifier: 'drop', options: { lowest: 1 }, added: [], removed: [2] }
-*
-* // Roll [1, 4, 4, 6], reroll 1 (becomes 3):
-* // log = { modifier: 'reroll', options: {...}, added: [3], removed: [1] }
-*
-* // Roll [2, 4, 6], explode on 6 (adds a 5):
-* // log = { modifier: 'explode', options: true, added: [5], removed: [] }
-* ```
-*/
-interface ModifierLog {
-	/** Name of the modifier that was applied */
-	modifier: string;
-	/** Configuration used for this modifier */
-	options: ModifierConfig | undefined;
-	/** Values that were added by this modifier */
-	added: number[];
-	/** Values that were removed by this modifier */
-	removed: number[];
-	/** Paired replacements for modifiers that do 1:1 substitution (e.g. unique, reroll, replace) */
-	replacements?: readonly {
-		readonly from: number;
-		readonly to: number;
-	}[];
-	/** Explosion modifiers: each die that triggered, and the dice its chain rolled */
-	explosions?: readonly ExplosionChain[];
-}
-/**
 * One explosion chain: the die that triggered it and the dice it rolled, in
 * order. Each die in `rolls` but the last triggered the one after it (the last
 * stops the chain, or hits the depth limit). Compounding modifiers (compound,
@@ -457,22 +396,20 @@ interface ExplosionChain {
 	readonly to?: number;
 }
 /**
-* Intermediate state during modifier processing.
-*/
-interface NumericRollBonus {
-	/** Current roll values */
-	rolls: number[];
-	/** History of modifier applications */
-	logs: ModifierLog[];
-}
-/**
-* Fully resolved parameters for a single roll.
-*
-* Contains all information needed to execute and describe the roll.
+* A die expression's parameters as a plain object: its dice, how it combines
+* with the others, and its modifiers keyed by name. Output only.
 *
 * @template T - Type for custom dice faces
 */
-interface RollParams<T = string> extends Required<Omit<RollOptions<T>, "sides" | "label">> {
+interface RollParams<T = string> {
+	/** Number of dice */
+	quantity: number;
+	/** How this roll combines with the others: 'add' or 'subtract' */
+	arithmetic: "add" | "subtract";
+	/** Its modifiers in object form, keyed by name (`{ drop: { lowest: 1 }, plus: 3 }`) */
+	modifiers: ModifierOptions;
+	/** Its key among the roll's records: "Roll 1", "Roll 2" and so on */
+	key: string;
 	/** Numeric sides (always resolved to number) */
 	sides: number;
 	/** Custom face values if using non-numeric dice */
@@ -483,38 +420,123 @@ interface RollParams<T = string> extends Required<Omit<RollOptions<T>, "sides" |
 	draw?: true;
 	/** Geometric die: each die rolls again while it shows its maximum, summing every roll */
 	geometric?: true;
-	/** Original input argument */
-	argument: RollArgument<T>;
-	/** Human-readable description of the roll */
-	description: string[];
-	/** Dice notation string */
-	notation: DiceNotation;
-	/** Annotation label (e.g., "fire" from [fire]) */
-	label?: string;
 }
+/**
+* One step of a roll, recorded as it ran: the dice as first rolled, then one
+* step per modifier in the order it ran, then the arithmetic. With the record's
+* notation and the draws `roll()` returns, the steps say exactly what happened.
+*/
+type RollStep = {
+	readonly kind: "rolls";
+	/** The modifier, as `parameters.modifiers` names it; absent on the first step */
+	readonly modifier?: keyof ModifierOptions;
+	/** Its notation (`L`, `R{1}`), or the die's on the first step (`4d6`) */
+	readonly notation: string;
+	/** What it did, in words */
+	readonly description: string;
+	/** The dice it left as they were */
+	readonly unchanged: readonly number[];
+	readonly removed: readonly number[];
+	readonly added: readonly number[];
+	/** Dice it changed one for one (reroll, replace, unique), paired */
+	readonly replacements?: readonly {
+		readonly from: number;
+		readonly to: number;
+	}[];
+	/** Explosions: each die that triggered and the dice its chain rolled */
+	readonly explosions?: readonly ExplosionChain[];
+	/** The pool after this step, in order */
+	readonly pool: readonly number[];
+	/**
+	* For each die of `pool`, its position in the previous step's pool, or
+	* null for a die this step added. A position missing here is a die this
+	* step removed; a die whose value differs from the one at its position
+	* is a die this step changed.
+	*/
+	readonly origins: readonly (number | null)[];
+	/** On a step that sets the total (Count, Subtract Failures, a margin): the total it left */
+	readonly total?: number;
+} | {
+	readonly kind: "arithmetic";
+	readonly modifier: keyof ModifierOptions;
+	/** Its notation: `+3`, `*2` */
+	readonly notation: string;
+	readonly description: string;
+	readonly value: number;
+};
+/** An operator of a roll's arithmetic. */
+type RollOperator = "+" | "-" | "*" | "//" | "%";
+/**
+* A roll's expression as it ran: each node of the notation's tree with the
+* value it produced, so the records show how the dice reached the total.
+* Every node has its notation as written and its value.
+*/
+type RollExpression = ({
+	/** A die expression: its record is the one whose `parameters.key` is `key` */
+	readonly kind: "dice";
+	readonly key: string;
+} | {
+	readonly kind: "number";
+} | {
+	readonly kind: "negate";
+	readonly operand: RollExpression;
+} | {
+	/** Parentheses, written to group arithmetic */
+	readonly kind: "parenthesis";
+	readonly operand: RollExpression;
+} | {
+	readonly kind: "operation";
+	readonly operator: RollOperator;
+	readonly left: RollExpression;
+	readonly right: RollExpression;
+} | {
+	/** `**N`: everything before it, times `factor` */
+	readonly kind: "multiplyTotal";
+	readonly factor: number;
+	readonly operand: RollExpression;
+} | {
+	/**
+	* A pool group: the members' values form its pool, as `initial`; each of
+	* its modifiers is a step over that pool. A member a step removed does
+	* not count towards the value.
+	*/
+	readonly kind: "group";
+	readonly members: readonly RollExpression[];
+	readonly initial: readonly number[];
+	readonly steps: readonly (RollStep & {
+		readonly kind: "rolls";
+	})[];
+}) & {
+	/** Its notation as written: `(1d8+4)*2`, `1d8+4`, `4` */
+	readonly notation: string;
+	/** What it does, in words: `Multiply by 2`; absent on a die expression and a number */
+	readonly description?: string;
+	/** The value it produced; null only for a die expression with string faces */
+	readonly value: number | null;
+};
 /**
 * Complete record of a single roll execution.
 *
-* Contains the input parameters, raw rolls, modifier history,
-* and final computed results.
+* What was rolled, how it reads, its parameters as a plain object, each
+* step as it ran, and its totals.
 *
 * @template T - Type for custom dice faces
 */
 interface RollRecord<T = string> {
-	/** Original input argument */
-	argument: RollParams<T>["argument"];
-	/** Dice notation string */
-	notation: RollParams<T>["notation"];
-	/** Human-readable description */
-	description: RollParams<T>["description"];
-	/** Full roll parameters */
+	/** The argument of `roll()` this record came from */
+	argument: RollArgument<T>;
+	/** The die expression as notation, with its modifiers */
+	notation: DiceNotation;
+	/** The die expression in words: the dice, then each modifier */
+	description: string[];
+	/** The die expression's parameters as a plain object */
 	parameters: RollParams<T>;
 	/** Die results after modifiers */
 	rolls: number[];
 	/** Original rolls before modifiers */
 	initialRolls: number[];
-	/** Logs from each modifier application */
-	modifierLogs: NumericRollBonus["logs"];
+	/** What happened, step by step: the dice as rolled, each modifier, then the arithmetic */
+	steps: RollStep[];
 	/** Total including arithmetic modifiers */
 	appliedTotal: number;
 	/** Custom face results (for non-numeric dice) */
@@ -552,11 +574,25 @@ interface RollerRollResult<T = string> {
 	/** Combined total of all rolls */
 	total: number;
 	/**
-	* For one notation with a repeat (`4d6Lx6`): each evaluation's records and
-	* total, in order. Their totals sum to `total`.
+	* The face each die landed on, in the order drawn, explosions and rerolls
+	* included. `roll(sameNotation, { randomFn: createReplayRandom(draws) })`
+	* repeats the roll exactly.
+	*/
+	draws: number[];
+	/**
+	* How the total was reached: each argument's expression as it ran, in order
+	* (one per evaluation of a repeated notation). A die expression in it names
+	* its record in `rolls` by key; a repeat's later evaluations have keys of
+	* their own (`Roll 1 (2)`).
+	*/
+	expressions: RollExpression[];
+	/**
+	* For one notation with a repeat (`4d6Lx6`): each evaluation's records,
+	* expression and total, in order. Their totals sum to `total`.
 	*/
 	evaluations?: {
 		readonly rolls: RollRecord<T>[];
+		readonly expression: RollExpression;
 		readonly total: number;
 	}[];
 }
@@ -564,17 +600,16 @@ interface RollerRollResult<T = string> {
 * Rolls dice according to RANDSUM notation.
 *
 * Accepts multiple roll arguments and an optional configuration object. Each argument
-* can be a dice notation string, a number (sides), or a roll options object.
+* is a dice notation string or a number (the sides of one die).
 *
-* Throws on invalid input (bad notation, nonsensical options).
+* Throws on invalid input.
 *
 * @typeParam T - Type for custom dice faces. Defaults to `string`.
 *   - For standard numeric dice (notation strings or numbers), `values` contains
 *     the actual numeric roll values (e.g., `[5, 3, 6]`).
-*   - For custom faces (options with `sides: T[]`), `values` contains the actual
-*     face values of type T.
+*   - For custom faces (`3d{fire,ice}`), `values` contains the faces themselves.
 *
-* @param args - One or more roll arguments (notation strings, numbers, or options objects),
+* @param args - One or more roll arguments (notation strings or numbers),
 *               optionally followed by a RollConfig object
 * @returns Roll result containing individual rolls, total, values array, and error (if any)
 *
@@ -588,11 +623,6 @@ interface RollerRollResult<T = string> {
 * const result = roll("2d6")
 * result.total // => Sum of 2d6
 * result.values // => [3, 5] - numeric roll values
-* ```
-*
-* @example Options object
-* ```ts
-* const result = roll({ sides: 6, quantity: 4, modifiers: { drop: { lowest: 1 } } }) // same as 4d6L
 * ```
 *
 * @example Percentile die (d%)
@@ -610,8 +640,8 @@ interface RollerRollResult<T = string> {
 *
 * @example Custom faces
 * ```ts
-* const result = roll({ sides: ['+', '+', ' ', ' ', '-', '-'], quantity: 4 })
-* result.values // => ["+", "-", " ", "+"] - actual face values
+* const result = roll('4d{hit,miss,miss}')
+* result.values // => ["hit", "miss", "miss", "hit"] - the faces themselves
 * ```
 *
 * @example With custom RNG
@@ -623,7 +653,7 @@ interface RollerRollResult<T = string> {
 * ## Config object must be last
 *
 * The optional `RollConfig` must be the **last** argument. If placed earlier,
-* it is treated as a roll argument and will fail validation.
+* it is treated as a roll argument and fails.
 *
 * ```ts
 * roll('1d20', { randomFn: seeded })     // ✅ config is last
@@ -647,51 +677,30 @@ interface RollerRollResult<T = string> {
 */
 declare function roll<T = string>(...args: RollArgument<T>[]): RollerRollResult<T>;
 declare function roll<T = string>(...args: [...RollArgument<T>[], RollConfig]): RollerRollResult<T>;
-/**
-* Type guard that checks if a value is valid dice notation.
-*
-* Acceptance is decided by the single cursor parser (`parseNotation`): the string
-* must lex cleanly and satisfy the grammar (begins with a pool, no unknown tokens,
-* positive-integer magnitudes, at most one Count-family modifier). This is the
-* same pass that drives tokenize, validateNotation, notationToOptions and roll —
-* there is no separate strip-and-check regex system anymore.
-*
-* @param argument - Value to check
-* @returns True if argument is valid dice notation, false otherwise
-*
-* @example
-* ```ts
-* if (isDiceNotation("4d6L")) {
-*   // TypeScript knows this is DiceNotation here
-* }
-* ```
-*/
+/** The RDN faceted category of a modifier (Appendix C). */
+type ModifierCategory = "Order" | "Clamp" | "Map" | "Filter" | "Substitute" | "Generate" | "Accumulate" | "Scale" | "Reinterpret" | "Dispatch";
+/** Validates notation without rolling: valid means `roll()` rolls it. */
+declare function validateNotation(notation: string): ValidationResult;
+/** Whether a value is valid dice notation. */
 declare function isDiceNotation(argument: unknown): argument is DiceNotation;
 /**
 * Validates a string as DiceNotation, throwing if invalid.
 *
 * @param input - String to validate
 * @returns The input narrowed to DiceNotation
-* @throws NotationParseError if input is not valid dice notation
+* @throws NotationParseError with the reason, its position and a suggested fix when one is known
 */
 declare function notation(input: string): DiceNotation;
-/**
-* Validates dice notation and returns parsed information.
-*
-* Both validity and error position come from the single cursor parser, so an
-* invalid result reports the real character offset where parsing failed
-* (`error.position`) instead of a generic message.
-*
-* @param notation - String to validate as dice notation
-* @returns ValidationResult with valid flag and error (if invalid)
-*/
-declare function validateNotation(notation: string): ValidationResult;
 declare function validateInteger(value: number, name: string): asserts value is number;
 declare function validateRange(value: number, min: number, max: number, name: string): void;
 declare function validateNonNegative(value: number, name: string): void;
 declare function validateFinite(value: number, name: string): void;
+/** A token's category: a modifier's verb (Appendix C), or `Core` and `Special` for dice and syntax. */
+type ModifierCategory2 = ModifierCategory | "Core" | "Special";
+type TokenCategory = ModifierCategory2 | "unknown";
 interface Token {
 	readonly text: string;
+	/** The key of the token's entry in `@randsum/roller/docs`. */
 	readonly key: string;
 	readonly category: TokenCategory;
 	readonly start: number;
@@ -699,61 +708,10 @@ interface Token {
 	readonly description: string;
 }
 /**
-* Tokenize a notation string into positioned tokens.
-*
-* This is a direct view over the single cursor lexer (`scan`): the lexer produces
-* the positioned token stream, and this function only attaches human-readable
-* descriptions. There is no separate pattern table here anymore.
+* Splits notation into tokens that cover it end to end, each with its docs key,
+* category and description. Never throws.
 */
 declare function tokenize(notation: string): readonly Token[];
-/** The RDN faceted category of a modifier lexeme. */
-type ModifierCategory = "Core" | "Special" | "Order" | "Clamp" | "Map" | "Filter" | "Substitute" | "Generate" | "Accumulate" | "Scale" | "Reinterpret" | "Dispatch";
-type TokenCategory = ModifierCategory | "unknown";
-/**
-* Parse a notation string into one options object per pool. Throws
-* `NotationParseError` on invalid notation; check with `isDiceNotation` first
-* to branch instead.
-*/
-declare function notationToOptions(notationString: string): ParsedNotationOptions[];
-/**
-* Converts roll options to RANDSUM dice notation string.
-*
-* A `sides` array becomes a custom die: `{ sides: ['fire', 'ice'] }` is
-* `1d{fire,ice}`. Numeric faces add up as their own values in notation.
-*
-* @template T - Type for custom dice faces
-* @param options - Roll options to convert
-* @returns Dice notation string (e.g., "4d6L", "2d20H+5")
-* @throws NotationParseError if the generated notation is invalid, or a face cannot be written
-*/
-declare function optionsToNotation<T = string>(options: RollOptions<T>): DiceNotation;
-/**
-* The special-die discriminants a parsed pool may carry. Present only when the
-* options came from `notationToOptions` for a special die; absent for plain
-* `RollOptions`. Read so that `validateNotation` describes a special die with its
-* own semantics (e.g. `4dF` -> "Roll 4dF") instead of a generic sides count —
-* matching the description `roll()` emits for the same notation, so the two public
-* surfaces stay unified.
-*/
-type SpecialDiscriminants = Partial<Pick<ParsedNotationOptions, "dieType" | "fateVariant" | "customFaces">>;
-/**
-* Converts roll options to a human-readable description.
-*
-* @template T - Type for custom dice faces
-* @param options - Roll options to describe
-* @returns Array of description strings
-*/
-declare function optionsToDescription<T = string>(options: RollOptions<T> & SpecialDiscriminants): string[];
-/**
-* Convert modifier options to a notation string suffix.
-* Uses schema-only iteration (no behavior code imported).
-*/
-declare function modifiersToNotation(modifiers: ModifierOptions | undefined): string;
-/**
-* Convert modifier options to an array of human-readable description strings.
-* Uses schema-only iteration (no behavior code imported).
-*/
-declare function modifiersToDescription(modifiers: ModifierOptions | undefined): string[];
 /**
 * Suggests a corrected spelling of invalid notation.
 *
@@ -765,4 +723,4 @@ declare function modifiersToDescription(modifiers: ModifierOptions | undefined):
 * @returns Suggested correction, or undefined if no suggestion
 */
 declare function suggestNotationFix(notation: string): string | undefined;
-export { ComparisonOptions, CountOptions, CustomFacesNotation, DiceNotation, DrawDieNotation, DropOptions, ERROR_CODES, ErrorCode, ErrorContext, ExplodeLimitOptions, ExpressionNotation, FateDieNotation, GeometricDieNotation, KeepOptions, ModifierCategory, ModifierError, ModifierOptions, NotationParseError, PercentileDie, RandomDie, RandomFn, RandsumError, ReplaceOptions, RerollOptions, RollArgument, RollConfig, RollError, RollOptions, RollRecord, RollerRollResult, Token, TokenCategory, UniqueOptions, ValidationError, ValidationErrorInfo, ValidationResult, ZeroBiasNotation, isDiceNotation, modifiersToDescription, modifiersToNotation, notation, notationToOptions, optionsToDescription, optionsToNotation, roll, suggestNotationFix, tokenize, validateFinite, validateInteger, validateNonNegative, validateNotation, validateRange };
+export { ComparisonOptions, CountOptions, CustomFacesNotation, DiceNotation, DrawDieNotation, DropOptions, ERROR_CODES, ErrorCode, ErrorContext, ExplodeLimitOptions, ExplosionChain, ExpressionNotation, FateDieNotation, GeometricDieNotation, KeepOptions, ModifierCategory2 as ModifierCategory, ModifierError, ModifierOptions, NotationParseError, PercentileDie, RandomDie, RandomFn, RandsumError, ReplaceOptions, RerollOptions, RollArgument, RollConfig, RollError, RollExpression, RollOperator, RollParams, RollRecord, RollStep, RollerRollResult, Token, TokenCategory, UniqueOptions, ValidationError, ValidationErrorInfo, ValidationResult, ZeroBiasNotation, isDiceNotation, notation, roll, suggestNotationFix, tokenize, validateFinite, validateInteger, validateNonNegative, validateNotation, validateRange };
