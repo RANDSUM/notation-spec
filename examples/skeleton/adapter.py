@@ -8,6 +8,12 @@ Replace evaluate() with a call into your own roller: replay the request's die
 values in place of its random number generator, in the order they are consumed
 (seedRolls, rerollRolls, explodeRolls, compoundRolls, penetrateRolls, then
 sequenceRolls), and return the final pool and total, or an error.
+
+Claim tests add three optional fields (see the README): "random": true asks
+for a roll from your own random source; "seedSides" gives each seed value's die
+size; and "draws" in your answer says how many values you drew. A notation
+above the level you claim may be answered with an error: the runner reports
+it as unsupported, not as a failure.
 """
 import json
 import sys

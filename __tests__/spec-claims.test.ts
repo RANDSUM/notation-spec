@@ -145,14 +145,22 @@ describe('10.6 Claiming conformance', () => {
   })
 
   test('[10.6#4] [10.6#5] [10.6#6] features beyond a level do not lift the claim, and must behave', async () => {
-    // Fail one Level 3 vector: the roller then claims Level 2 though it supports Level 3 features.
+    // Reject one Level 3 vector: the roller then claims Level 2 though it supports
+    // other Level 3 features.
     const level3 = FILE.conformanceLevels.level3_extended.find(
       id => !FILE.conformanceLevels.level2_vtt.includes(id)
     )
-    const report = await runConformance(FILE, request =>
+    const rejecting = await runConformance(FILE, request =>
+      request.id === level3 ? { error: 'not supported' } : evaluate(request)
+    )
+    expect(rejecting.highestLevel).toBe(2)
+    // A wrong result instead: a feature supported beyond a level misbehaves, so no
+    // level holds.
+    const wrong = await runConformance(FILE, request =>
       request.id === level3 ? { pool: [0], total: 0 } : evaluate(request)
     )
-    expect(report.highestLevel).toBe(2)
+    expect(wrong.highestLevel).toBe(0)
+    expect(wrong.levels[1]?.wrongAbove).toEqual(level3 === undefined ? [] : [level3])
   })
 
   test('[11.4#1] [1.4#9] the vectors file, the spec and the badges name one version', () => {

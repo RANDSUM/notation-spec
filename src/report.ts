@@ -1,0 +1,258 @@
+import type { ClaimsReport, TestOutcome } from './claims'
+import type { ClaimsFile, ConformanceFile } from './types'
+import { LEVELS } from './levels'
+import { badgeMarkdown, type ConformanceReport } from './runner'
+
+/** Counts of one layer (a conformance level) of a run. */
+export interface LayerSummary {
+  readonly level: number
+  readonly name: string
+  /** True when the claimed level includes this one. */
+  readonly required: boolean
+  readonly vectors: { readonly total: number; readonly passed: number; readonly rejected: number }
+  readonly tests: { readonly total: number; readonly passed: number; readonly rejected: number }
+}
+
+/**
+ * One conformance profile's run: an add-on, such as roll records or
+ * descriptions, that an implementation claims on top of any level. The runner
+ * that checks a profile fills this in; `summarize` folds it into the verdict.
+ */
+export interface ProfileResult {
+  /** The profile's name as a claim names it, such as `Records`. */
+  readonly name: string
+  /** True when the implementation claims the profile; its failures then fail the claim. */
+  readonly claimed: boolean
+  readonly vectors: { readonly total: number; readonly passed: number }
+  readonly tests: { readonly total: number; readonly passed: number }
+  /** Why the profile does not hold, one line each; empty when it does. */
+  readonly problems: readonly string[]
+}
+
+/** The run's verdict for the level an implementation claims (Section 10.6). */
+export interface ConformanceSummary {
+  readonly specVersion: string
+  readonly level: number
+  readonly name: string
+  /** The claim in the form Section 10.6 gives, conformant or not. */
+  readonly claim: string
+  readonly conformant: boolean
+  /** The highest level the vectors alone reach. */
+  readonly highestLevel: number
+  /** The profiles the spec version defines, claimed or not. */
+  readonly profiles: readonly ProfileResult[]
+  /** One entry per level, from Level 1, counting the vectors and tests that expect a result. */
+  readonly layers: readonly LayerSummary[]
+  /** Error vectors and claim tests that expect a rejection: required at every level. */
+  readonly errors: Omit<LayerSummary, 'level' | 'name' | 'required'>
+  /** Why the claim fails, one line each; empty when it holds. */
+  readonly problems: readonly string[]
+  /**
+   * Claims only the implementation can state (`check: "declaration"`), for its
+   * claim: all but those of a section whose vectors are all above the level.
+   */
+  readonly declarations: readonly { readonly id: string; readonly text: string }[]
+  /** The badge for the level, when the claim holds (Section 10.7). */
+  readonly badge?: string
+}
+
+/**
+ * Sum up a run for the level an implementation claims: every level's vectors and
+ * claim tests, what fails the claim, and what the implementation must declare.
+ * Without claim tests, the claim rests on the vectors alone.
+ */
+export function summarize(
+  file: ConformanceFile,
+  report: ConformanceReport,
+  claimsFile: ClaimsFile | undefined,
+  claims: ClaimsReport | undefined,
+  level: number,
+  profiles: readonly ProfileResult[] = []
+): ConformanceSummary {
+  const levelInfo = LEVELS[level - 1]
+  if (levelInfo === undefined) throw new RangeError(`There is no conformance level ${level}`)
+  const outcome = new Map(report.outcomes.map(o => [o.id, o]))
+  const layers = LEVELS.map(({ level: l, name }): LayerSummary => {
+    const vectors = file.vectors.filter(v => !v.expectedError && v.conformanceLevel === l)
+    const tests = (claims?.tests ?? []).filter(t => t.level === l && !isRejection(t))
+    return {
+      level: l,
+      name,
+      required: l <= level,
+      vectors: {
+        total: vectors.length,
+        passed: vectors.filter(v => outcome.get(v.id)?.passed === true).length,
+        rejected: vectors.filter(v => outcome.get(v.id)?.rejected === true).length
+      },
+      tests: {
+        total: tests.length,
+        passed: tests.filter(t => t.status === 'pass').length,
+        rejected: tests.filter(t => t.status === 'unsupported').length
+      }
+    }
+  })
+  const errorVectors = file.vectors.filter(v => v.expectedError === true)
+  const errorTests = (claims?.tests ?? []).filter(isRejection)
+  const errors = {
+    vectors: {
+      total: errorVectors.length,
+      passed: errorVectors.filter(v => outcome.get(v.id)?.passed === true).length,
+      rejected: 0
+    },
+    tests: {
+      total: errorTests.length,
+      passed: errorTests.filter(t => t.status === 'pass').length,
+      rejected: 0
+    }
+  }
+  // A feature's section, such as 4.4 for draw dice, takes the level of its vectors.
+  const sectionLevel = new Map<string, number>()
+  for (const v of file.vectors) {
+    if (v.expectedError === true) continue
+    sectionLevel.set(v.section, Math.min(sectionLevel.get(v.section) ?? 4, v.conformanceLevel))
+  }
+  const vectorLevel = report.levels[level - 1]
+  const problems = [
+    ...(vectorLevel === undefined || vectorLevel.failing.length === 0
+      ? []
+      : [`${vectorLevel.failing.length} required vectors fail: ${idList(vectorLevel.failing)}`]),
+    ...(vectorLevel === undefined || vectorLevel.wrongAbove.length === 0
+      ? []
+      : [
+          `${vectorLevel.wrongAbove.length} vectors above Level ${level} give a wrong result instead of an error: ${idList(vectorLevel.wrongAbove)}`
+        ]),
+    ...(claims === undefined ? [] : claimProblems(claims)),
+    ...profiles.filter(p => p.claimed).flatMap(p => p.problems.map(why => `${p.name}: ${why}`))
+  ]
+  const conformant = problems.length === 0
+  const claimed = profiles.filter(p => p.claimed).map(p => p.name)
+  const withProfiles =
+    claimed.length === 0
+      ? ''
+      : `, with ${claimed.length === 1 ? claimed[0] : `${claimed.slice(0, -1).join(', ')} and ${claimed.at(-1)}`}`
+  const name = `RDN ${report.specVersion} Level ${level} (${levelInfo.name})`
+  return {
+    specVersion: report.specVersion,
+    level,
+    name: levelInfo.name,
+    claim: `${name} conformant${withProfiles}`,
+    conformant,
+    highestLevel: report.highestLevel,
+    profiles,
+    layers,
+    errors,
+    problems,
+    declarations: (claimsFile?.claims ?? [])
+      .filter(c => c.check === 'declaration' && (sectionLevel.get(sectionOf(c.id)) ?? 1) <= level)
+      .map(c => ({ id: c.id, text: c.text })),
+    ...(conformant ? { badge: badgeMarkdown(report.specVersion, level) } : {})
+  }
+}
+
+/** A test whose every notation must be rejected: required at every level. */
+const isRejection = (t: TestOutcome): boolean =>
+  t.kind === 'reject' || (t.kind === 'same' && t.expectRejected === true)
+
+function claimProblems(claims: ClaimsReport): string[] {
+  const ids = (status: string, required: boolean): number[] =>
+    claims.tests.filter(t => t.status === status && t.required === required).map(t => t.id)
+  const failing = ids('fail', true)
+  const wrong = ids('fail', false)
+  const skipped = ids('skip', true)
+  return [
+    ...(failing.length === 0
+      ? []
+      : [`${failing.length} required claim tests fail: ${idList(failing)}`]),
+    ...(wrong.length === 0
+      ? []
+      : [
+          `${wrong.length} claim tests above Level ${claims.level} give a wrong result instead of an error: ${idList(wrong)}`
+        ]),
+    ...(skipped.length === 0
+      ? []
+      : [`${skipped.length} required claim tests skipped: the adapter does not report "draws"`])
+  ]
+}
+
+/** Ids as `#1, #2, …`, the first 12 and a count of the rest. */
+const idList = (ids: readonly number[]): string => {
+  const shown = ids
+    .slice(0, 12)
+    .map(id => `#${id}`)
+    .join(', ')
+  return ids.length > 12 ? `${shown} and ${ids.length - 12} more` : shown
+}
+
+const sectionOf = (id: string): string => id.slice(0, id.lastIndexOf('#'))
+
+const cut = (text: string, max: number): string =>
+  text.length <= max ? text : `${text.slice(0, max - 1)}…`
+
+/** The report a run ends with: the verdict for the claimed level, layer by layer. */
+export function formatSummary(summary: ConformanceSummary): string {
+  const ratio = (c: { total: number; passed: number; rejected: number }): string => {
+    if (c.total === 0) return '-'.padEnd(22)
+    const rejected = c.rejected > 0 ? ` (${c.rejected} rejected)` : ''
+    return `${c.passed}/${c.total}${rejected}`.padEnd(22)
+  }
+  const lines = [
+    `Conformance report: ${summary.claim.replace(' conformant', '')}`,
+    '',
+    `  ${'Level'.padEnd(24)}${'Status'.padEnd(10)}${'Vectors'.padEnd(22)}Claim tests`,
+    ...summary.layers.map(layer =>
+      [
+        '  ',
+        `${layer.level} ${layer.name}`.padEnd(24),
+        (layer.required ? 'required' : 'beyond').padEnd(10),
+        ratio(layer.vectors),
+        ratio(layer.tests).trimEnd()
+      ].join('')
+    ),
+    `  ${'Errors'.padEnd(24)}${'required'.padEnd(10)}${ratio(summary.errors.vectors)}${ratio(summary.errors.tests).trimEnd()}`,
+    '',
+    '  Errors (notation that MUST be rejected) are required at every level. Above',
+    '  the claimed level a rejection is allowed; a wrong result is not (Section 10.6).'
+  ]
+  lines.push('')
+  if (summary.profiles.length === 0) {
+    lines.push(`  Profiles: RDN ${summary.specVersion} defines none.`)
+  } else {
+    lines.push(
+      `  ${'Profile'.padEnd(24)}${'Status'.padEnd(10)}${'Vectors'.padEnd(22)}Claim tests`,
+      ...summary.profiles.map(p =>
+        [
+          '  ',
+          p.name.padEnd(24),
+          (p.claimed ? 'claimed' : 'optional').padEnd(10),
+          ratio({ ...p.vectors, rejected: 0 }),
+          ratio({ ...p.tests, rejected: 0 }).trimEnd()
+        ].join('')
+      ),
+      '',
+      '  A profile adds to any level; claim it beside the level once its row passes.'
+    )
+  }
+  if (summary.declarations.length > 0) {
+    lines.push(
+      '',
+      `  ${summary.declarations.length} claims no test can check; state them in your conformance claim:`,
+      ...summary.declarations.map(d => `    ${d.id.padEnd(8)} ${cut(d.text, 90)}`)
+    )
+  }
+  lines.push('')
+  if (summary.conformant) {
+    lines.push(`${summary.claim}.`, '', 'Badge:', `  ${summary.badge ?? ''}`)
+  } else {
+    lines.push(
+      `Not ${summary.claim}:`,
+      ...summary.problems.map(p => `  - ${p}`),
+      ...(summary.highestLevel > 0 && summary.highestLevel < summary.level
+        ? [
+            '',
+            `The vectors reach Level ${summary.highestLevel}; try --level ${summary.highestLevel}.`
+          ]
+        : [])
+    )
+  }
+  return `${lines.join('\n')}\n`
+}

@@ -1,24 +1,35 @@
 import type { AdapterResponse, Evaluate, VectorRequest } from './runner'
 import type { Claim, ClaimTest, ClaimsFile, ExpectedResult } from './types'
 
-/** pass, fail, or skipped: it needs `draws`, which the adapter does not report. */
-export type TestStatus = 'pass' | 'fail' | 'skip'
+/**
+ * pass, fail, skipped (it needs `draws`, which the adapter does not report), or
+ * unsupported: above the claimed level, the implementation rejected the notation,
+ * which Section 10.6 allows for a feature it does not support.
+ */
+export type TestStatus = 'pass' | 'fail' | 'skip' | 'unsupported'
 
 export interface TestOutcome {
   readonly id: number
   readonly kind: ClaimTest['kind']
   readonly notation: string
   readonly claims: readonly string[]
+  /** The test's `conformanceLevel`. */
+  readonly level: number
+  /** A `same` test's `expectRejected`. */
+  readonly expectRejected?: true
+  /** True when the claimed level requires the test (Section 10.6). */
+  readonly required: boolean
   readonly status: TestStatus
   readonly reason?: string
 }
 
 /**
  * A claim's result: `pass` when every test that cites it passes, `fail` when any
- * fails, `skip` when none fails but one was skipped, and for a claim no test can
- * check, its `check` (`declaration` or `document`).
+ * fails, `skip` when none fails but one the claimed level requires was skipped,
+ * `beyond` when the claimed level requires none of its tests, and for a claim no
+ * test can check, its `check` (`declaration` or `document`).
  */
-export type ClaimStatus = TestStatus | 'declaration' | 'document'
+export type ClaimStatus = 'pass' | 'fail' | 'skip' | 'beyond' | 'declaration' | 'document'
 
 export interface ClaimOutcome {
   readonly id: string
@@ -29,9 +40,15 @@ export interface ClaimOutcome {
 
 export interface ClaimsReport {
   readonly specVersion: string
+  /** The level the run checked the claims for (Section 10.6). */
+  readonly level: number
   readonly tests: readonly TestOutcome[]
   readonly claims: readonly ClaimOutcome[]
-  /** True when no test failed and none was skipped. */
+  /**
+   * True when every test the level requires passed, none was skipped, and no test
+   * above the level gave a wrong result: a feature an implementation supports
+   * beyond its level MUST behave as specified (Section 10.6).
+   */
   readonly passed: boolean
 }
 
@@ -138,9 +155,37 @@ function answerOf(response: AdapterResponse): string {
   return `pool ${show(response.pool)} total ${show(response.total ?? null)}`
 }
 
-/** Judge a test from the responses to `requestsFor(test)`, in order. */
-export function judgeTest(test: ClaimTest, responses: readonly AdapterResponse[]): TestOutcome {
-  const base = { id: test.id, kind: test.kind, notation: notationOf(test), claims: test.claims }
+/** Whether `level` requires `test`: rejections at every level, the rest from their own. */
+export function requiredAt(test: ClaimTest, level: number): boolean {
+  if (test.kind === 'reject' || test.expectRejected === true) return true
+  return (test.conformanceLevel ?? 1) <= level
+}
+
+/**
+ * Judge a test from the responses to `requestsFor(test)`, in order, for an
+ * implementation that claims `level` (default 4: every test is required). A test
+ * the level does not require is `unsupported` when the implementation rejected
+ * its notation, and fails only on a wrong result.
+ */
+export function judgeTest(
+  test: ClaimTest,
+  responses: readonly AdapterResponse[],
+  level = 4
+): TestOutcome {
+  const required = requiredAt(test, level)
+  const base = {
+    id: test.id,
+    kind: test.kind,
+    notation: notationOf(test),
+    claims: test.claims,
+    level: test.conformanceLevel ?? 1,
+    ...(test.expectRejected === true ? { expectRejected: true as const } : {}),
+    required
+  }
+  const rejected = responses.find(r => typeof r.error === 'string')
+  if (!required && rejected !== undefined) {
+    return { ...base, status: 'unsupported', reason: `rejected: ${rejected.error}` }
+  }
   const fail = (reason: string): TestOutcome => ({ ...base, status: 'fail', reason })
   const bad = responses.find(r => r.error !== undefined && typeof r.error !== 'string')
   if (bad !== undefined) return fail(`"error" must be a string, got ${show(bad.error)}`)
@@ -190,9 +235,11 @@ export function claimOutcomes(
   outcomes.forEach(o => o.claims.forEach(id => citing.set(id, [...(citing.get(id) ?? []), o])))
   return claims.map(claim => {
     if (claim.check !== 'test') return { id: claim.id, status: claim.check, tests: [] }
-    const tests = citing.get(claim.id) ?? []
-    const failing = tests.filter(t => t.status === 'fail').map(t => t.id)
+    const all = citing.get(claim.id) ?? []
+    const failing = all.filter(t => t.status === 'fail').map(t => t.id)
     if (failing.length > 0) return { id: claim.id, status: 'fail', tests: failing }
+    const tests = all.filter(t => t.required)
+    if (all.length > 0 && tests.length === 0) return { id: claim.id, status: 'beyond', tests: [] }
     const skipped = tests.filter(t => t.status === 'skip').map(t => t.id)
     if (skipped.length > 0 || tests.length === 0) {
       return { id: claim.id, status: 'skip', tests: skipped }
@@ -211,8 +258,15 @@ async function ask(evaluate: Evaluate, request: VectorRequest): Promise<AdapterR
     )
 }
 
-/** Run every claim test in `file` through `evaluate`, one request at a time. */
-export async function runClaims(file: ClaimsFile, evaluate: Evaluate): Promise<ClaimsReport> {
+/**
+ * Run every claim test in `file` through `evaluate`, one request at a time, for an
+ * implementation that claims `level` (default 4: every test is required).
+ */
+export async function runClaims(
+  file: ClaimsFile,
+  evaluate: Evaluate,
+  level = 4
+): Promise<ClaimsReport> {
   const tests: TestOutcome[] = []
   for (const test of file.tests) {
     const responses: AdapterResponse[] = []
@@ -220,12 +274,15 @@ export async function runClaims(file: ClaimsFile, evaluate: Evaluate): Promise<C
     const crashed = responses.find(r => r.error?.startsWith('adapter failed:') === true)
     tests.push(
       crashed === undefined
-        ? judgeTest(test, responses)
+        ? judgeTest(test, responses, level)
         : {
             id: test.id,
             kind: test.kind,
             notation: notationOf(test),
             claims: test.claims,
+            level: test.conformanceLevel ?? 1,
+            ...(test.expectRejected === true ? { expectRejected: true as const } : {}),
+            required: requiredAt(test, level),
             status: 'fail',
             reason: crashed.error ?? 'adapter failed'
           }
@@ -234,9 +291,10 @@ export async function runClaims(file: ClaimsFile, evaluate: Evaluate): Promise<C
   const claims = claimOutcomes(file.claims, tests)
   return {
     specVersion: file.specVersion,
+    level,
     tests,
     claims,
-    passed: tests.every(t => t.status === 'pass')
+    passed: tests.every(t => (t.required ? t.status === 'pass' : t.status !== 'fail'))
   }
 }
 
@@ -245,18 +303,22 @@ export function formatClaimsReport(report: ClaimsReport): string {
   const count = (status: ClaimStatus): number =>
     report.claims.filter(c => c.status === status).length
   const tested = report.claims.filter(c => ['pass', 'fail', 'skip'].includes(c.status)).length
+  const required = report.tests.filter(t => t.required).length
+  const beyond = count('beyond')
   const lines = [
-    `RDN ${report.specVersion} claims: ${count('pass')}/${tested} tested claims pass (${report.tests.length} tests)`,
-    `  ${count('fail')} failing, ${count('skip')} skipped, ${count('declaration')} for the implementation to declare, ${count('document')} about the document`
+    `RDN ${report.specVersion} claims at Level ${report.level}: ${count('pass')}/${tested} tested claims pass (${required} of ${report.tests.length} tests required)`,
+    `  ${count('fail')} failing, ${count('skip')} skipped, ${count('declaration')} for the implementation to declare, ${count('document')} about the document${beyond > 0 ? `, ${beyond} above Level ${report.level}` : ''}`
   ]
   const failing = report.tests.filter(t => t.status === 'fail')
   if (failing.length > 0) {
     lines.push('', 'Failing claim tests:')
     failing.forEach(t =>
-      lines.push(`  #${t.id} [${t.claims.join(' ')}] ${t.notation}: ${t.reason ?? 'failed'}`)
+      lines.push(
+        `  #${t.id}${t.required ? '' : ` (Level ${t.level}, beyond the claim: a wrong result)`} [${t.claims.join(' ')}] ${t.notation}: ${t.reason ?? 'failed'}`
+      )
     )
   }
-  const skipped = report.tests.filter(t => t.status === 'skip').map(t => `#${t.id}`)
+  const skipped = report.tests.filter(t => t.status === 'skip' && t.required).map(t => `#${t.id}`)
   if (skipped.length > 0) {
     lines.push('', `Skipped (report "draws" to run them): ${skipped.join(', ')}`)
   }

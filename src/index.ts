@@ -16,7 +16,14 @@ export type {
   TestOutcome,
   TestStatus
 } from './claims'
-export { claimOutcomes, formatClaimsReport, judgeTest, requestsFor, runClaims } from './claims'
+export {
+  claimOutcomes,
+  formatClaimsReport,
+  judgeTest,
+  requestsFor,
+  requiredAt,
+  runClaims
+} from './claims'
 export { LEVELS, idsForLevel, levelsOf } from './levels'
 export type {
   AdapterResponse,
@@ -34,3 +41,5 @@ export {
   runConformance,
   score
 } from './runner'
+export type { ConformanceSummary, LayerSummary, ProfileResult } from './report'
+export { formatSummary, summarize } from './report'
