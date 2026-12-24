@@ -59,7 +59,7 @@
     "build": "rm -rf dist && bunup && chmod +x dist/cli.js",
     "build:binaries": "bun scripts/build-binaries.ts",
     "test": "bun test --parallel --randomize",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "check": "bun run build && bun run typecheck && bun run test"
   },
   "engines": {
