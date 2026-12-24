@@ -1,13 +1,16 @@
-# CI for the notation-spec mirror. This repository is written by
-# RANDSUM/randsum's sync workflow from packages/notation-spec, where the same
-# checks gate every change; this run proves the mirror stands on its own.
-# Require the "check" job in this repository's branch protection.
+# CI for the RANDSUM Dice Notation specification, its vectors, claims and the
+# rdn-conformance runner. Require the "check" job in branch protection.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Daily, so a roller change on RANDSUM/randsum's main that breaks the
+    # suite shows here even when nothing in this repository changed.
+    - cron: '17 6 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -26,6 +29,31 @@ jobs:
       - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
           node-version: '24'
-      - run: bun install
-      - name: Build, typecheck and test (the reference adapter must reach Level 4)
+      - run: bun install --frozen-lockfile
+      - name: Build, typecheck and test (the vendored reference roller must pass every vector and claim test)
         run: bun run check
+
+  # The suite against @randsum/roller as it is on RANDSUM/randsum's main today,
+  # not the vendored build: a spec change that roller has not caught up with,
+  # or a roller change that breaks the spec, shows here. Not required, since
+  # the two repositories change in separate pull requests.
+  roller-main:
+    name: roller (RANDSUM/randsum main)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: '24'
+      - run: bun install --frozen-lockfile
+      - name: Build roller from RANDSUM/randsum main
+        run: bun scripts/vendor-roller.ts --ref main
+      - run: bun install
+      - run: bun run build
+      - name: Every vector and claim test, through the reference adapter
+        run: node dist/cli.js --level 4 --require-claims -- bun examples/randsum-roller/adapter.ts

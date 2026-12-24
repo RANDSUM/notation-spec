@@ -1,7 +1,7 @@
 /**
  * Brings the claims file in step with the spec text:
  *
- *   bun packages/notation-spec/scripts/claims-sync.ts
+ *   bun scripts/claims-sync.ts
  *
  * A claim whose text is unchanged keeps its id, its check and the tests that
  * cite it. A new or reworded sentence gets a new id (`<section>#<next>`) and
@@ -69,6 +69,3 @@ writeFileSync(PATH, `${JSON.stringify(file, null, 2)}\n`)
 console.warn(`${claims.length} claims: ${added.length} new, ${dropped.length} dropped.`)
 added.forEach(id => console.warn(`  new      ${id}`))
 dropped.forEach(c => console.warn(`  dropped  ${c.id}  ${c.text.slice(0, 70)}`))
-console.warn(
-  'Then run `bunx biome format --write packages/notation-spec/claims` from the repo root.'
-)
