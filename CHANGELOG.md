@@ -1,5 +1,12 @@
 # @randsum/notation-spec
 
+## 0.5.0
+
+### Minor Changes
+
+- The package publishes the RDN lexicon, `lexicon/v0.11.0.json` (exported as `@randsum/notation-spec/lexicon/v0.11.0.json`), with its JSON Schema at `schema/lexicon.schema.json`. It lists every token the grammar derives, with its operand as ABNF and as a regular expression, its feature, conformance level and section, the exceptions that settle overlapping tokens, and Appendix C's records, so an implementation can generate its lexer from data. Its tests check it against Appendix C, Appendix F, Table 8.9 and Table 10.1, and tokenize every valid vector with a lexer built from the file alone.
+- Claim test 10427 now writes its zero divisor as `00`. It wrote `02`, which Section 8.4 reads as 2, so it expected an error the spec does not require.
+
 ## 0.4.0
 
 ### Minor Changes
