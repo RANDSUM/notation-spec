@@ -136,7 +136,7 @@ The specification follows semantic versioning. While it is a draft, a revision c
 
 ## Feedback and contributing
 
-Open an issue or a discussion here for questions, proposals and reports from other implementations. The specification is developed in the [RANDSUM monorepo](https://github.com/RANDSUM/randsum/tree/main/packages/notation-spec) beside its reference implementation, `@randsum/roller`, and this repository is a mirror of that directory, updated on every change. Pull requests are welcome here and are carried over to the monorepo.
+Open an issue or a discussion here for questions, proposals and reports from other implementations. The specification, vectors, claims and runner are developed in this repository, and pull requests are welcome. The reference implementation, `@randsum/roller`, lives in [RANDSUM/randsum](https://github.com/RANDSUM/randsum) and runs this suite in its CI; this repository's CI also runs the suite against roller's latest code every day.
 
 ## Licence
 

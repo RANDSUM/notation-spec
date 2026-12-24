@@ -106,7 +106,7 @@ describe('rdn-conformance', () => {
   })
 })
 
-// The standalone binary the mirror's releases carry: `bun build --compile` for this
+// The standalone binary this repository's releases carry: `bun build --compile` for this
 // machine only, so the test stays fast and needs no other platform's runtime.
 describe('rdn-conformance (compiled binary)', () => {
   const outDir = `${root}dist-bin/test`

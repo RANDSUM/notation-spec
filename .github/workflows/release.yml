@@ -1,0 +1,125 @@
+# Publishes @randsum/notation-spec and tags spec revisions, after CI passes on
+# main. To release, raise "version" in package.json and add its CHANGELOG.md
+# entry in the pull request; this workflow publishes any version npm does not
+# have yet, with npm Trusted Publishing (OIDC, no token), and tags each new
+# spec revision v<version>-rev.<n> with a GitHub release carrying the
+# standalone rdn-conformance binaries.
+#
+# SECURITY: workflow_run runs in this repository's privileged context. Every
+# job checks out only the commit CI passed on main (a push or manual run of
+# this repository, never a pull request), and downloads nothing CI uploaded.
+name: Release
+
+on:
+  # zizmor: ignore[dangerous-triggers] — default-branch commit only, no
+  # PR-controlled input or artifacts consumed (see the security note above).
+  workflow_run:
+    workflows: ['CI']
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  select:
+    name: Select
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      (github.event.workflow_run.event == 'push' ||
+      github.event.workflow_run.event == 'workflow_dispatch') &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    permissions:
+      contents: read
+    outputs:
+      publish: ${{ steps.npm.outputs.publish }}
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Is this version on npm?
+        id: npm
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          if npm view "@randsum/notation-spec@$version" version >/dev/null 2>&1; then
+            echo "@randsum/notation-spec@$version is already on npm."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Is this spec revision tagged?
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          latest=$(find spec -name 'v*.md' | sort -V | tail -1)
+          version=$(sed -n 's/^version: *//p' "$latest" | head -1 | tr -d "'\"")
+          revision=$(sed -n 's/^revision: *//p' "$latest" | head -1)
+          tag="v${version}${revision:+-rev.$revision}"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "$tag already exists."
+          else
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          fi
+
+  publish:
+    name: Publish to npm
+    needs: select
+    if: needs.select.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # npm Trusted Publishing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      # Trusted Publishing needs npm 11.5 or later.
+      - run: npm install -g npm@11
+      - run: npm publish --provenance --access public
+
+  tag:
+    name: Tag the spec revision
+    needs: select
+    if: needs.select.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the tag and its release
+    env:
+      TAG: ${{ needs.select.outputs.tag }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - run: bun run build:binaries -- --out "$RUNNER_TEMP/rdn-bin"
+      - name: Tag and release with the binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$TAG" "$RUNNER_TEMP"/rdn-bin/*
+          --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "$TAG"
+          --notes "Standalone rdn-conformance runners for this spec revision, vectors and claim tests built in. See the README's \"Prove your roller conforms\"."

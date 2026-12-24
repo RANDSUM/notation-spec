@@ -15,7 +15,7 @@ import { extractClaims } from '../scripts/claims-extract'
 import file from '../claims/v0.11.0.json'
 
 const CLAIMS = file as ClaimsFile
-const SYNC = 'bun packages/notation-spec/scripts/claims-sync.ts'
+const SYNC = 'bun scripts/claims-sync.ts'
 const sectionOfId = (id: string): string => id.slice(0, id.lastIndexOf('#'))
 const ids = new Set(CLAIMS.claims.map(c => c.id))
 const cited = new Set(CLAIMS.tests.flatMap(t => t.claims))
