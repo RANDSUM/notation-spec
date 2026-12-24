@@ -287,6 +287,7 @@ function matchAt(
   const best = { len: 0, lexed: undefined as Lexed | undefined }
   for (const t of TOKENS as readonly (Token & {
     notBefore?: readonly string[]
+    rejectBefore?: readonly string[]
     after?: readonly string[]
     trailing?: boolean
   })[]) {
@@ -300,9 +301,12 @@ function matchAt(
       if (operand === undefined) continue
       const len = literal.length + operand.length
       if (t.trailing === true && !/^(\s*x[1-9][0-9]*)*\s*$/i.test(rest.slice(len))) continue
+      // A committed literal with no operand before text it reads two ways (P3).
+      const blocked =
+        operand === '' && t.rejectBefore?.some(r => lower.slice(len).startsWith(r)) === true
       if (len > best.len) {
         best.len = len
-        best.lexed = { rule: t.rule, text: rest.slice(0, len) }
+        best.lexed = blocked ? undefined : { rule: t.rule, text: rest.slice(0, len) }
       }
     }
   }
@@ -399,6 +403,14 @@ describe('a lexer generated from the lexicon', () => {
       'mod-count-successes:s{3}'
     ])
     expect(rules('4d6dF{3}')).toEqual(['standard-die:4d6', 'mod-deduct-failures:dF{3}'])
+    expect(rules('4d6!!s{3}')).toEqual(['stuck at 3'])
+    expect(rules('4d6!s{0}')).toEqual(['stuck at 3'])
+    expect(rules('4d6!{>5}s{3}')).toEqual([
+      'standard-die:4d6',
+      'mod-explode:!{>5}',
+      'mod-count-successes:s{3}'
+    ])
+    expect(rules('4d6!sa')).toEqual(['standard-die:4d6', 'mod-explode:!', 'mod-sort:sa'])
     expect(rules('4d6Lx6')).toEqual(['standard-die:4d6', 'mod-drop-lowest:L', 'repeat:x6'])
     expect(rules('5d10x10cs>=8')).toEqual(['standard-die:5d10', 'alt-x:x10', 'alt-count:cs>=8'])
     expect(rules('6d10x5=10')).toEqual(['standard-die:6d10', 'alt-x-limit:x5=10'])

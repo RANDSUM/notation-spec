@@ -140,7 +140,7 @@
           }
         },
         "rejectBefore": {
-          "description": "When one of these follows the token, the notation MUST be rejected.",
+          "description": "When one of these follows the literal and no operand is written, the notation MUST be rejected: the literal is committed (P3), so the text cannot be read another way.",
           "type": "array",
           "items": {
             "type": "string"

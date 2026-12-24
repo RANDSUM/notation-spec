@@ -466,7 +466,8 @@
       "literals": ["!"],
       "operand": "condition-block?",
       "level": 2,
-      "section": "6.5.6"
+      "section": "6.5.6",
+      "rejectBefore": ["s{"]
     },
     {
       "rule": "mod-explode-once",
@@ -503,8 +504,7 @@
       "literals": ["!!"],
       "operand": "condition-block",
       "level": 4,
-      "section": "6.5.8",
-      "rejectBefore": ["s{"]
+      "section": "6.5.8"
     },
     {
       "rule": "mod-penetrate",
