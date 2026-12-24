@@ -22,6 +22,7 @@
     },
     "./vectors/*.json": "./vectors/*.json",
     "./claims/*.json": "./claims/*.json",
+    "./lexicon/*.json": "./lexicon/*.json",
     "./schema/*.json": "./schema/*.json",
     "./spec/*.md": "./spec/*.md",
     "./package.json": "./package.json"
@@ -35,6 +36,7 @@
     "spec",
     "vectors",
     "claims",
+    "lexicon",
     "schema",
     "examples",
     "LICENSE",
