@@ -9510,7 +9510,7 @@
       "id": 10427,
       "claims": ["6.6.5#11"],
       "kind": "reject",
-      "notation": "2d6//02"
+      "notation": "2d6//00"
     },
     {
       "id": 10428,

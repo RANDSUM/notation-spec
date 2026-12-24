@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://notation.randsum.dev/conformance/lexicon.schema.json",
+  "title": "RDN lexicon",
+  "description": "The vocabulary of one RANDSUM Dice Notation version as data: its tokens, their operands, and the faceted record of each feature they spell. Implementations in any language can generate a lexer from it.",
+  "type": "object",
+  "required": ["specVersion", "description", "whitespace", "operands", "features", "tokens"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "$id": {
+      "type": "string",
+      "format": "uri"
+    },
+    "specVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "description": {
+      "type": "string"
+    },
+    "whitespace": {
+      "description": "The characters a parser skips between tokens (spec Section 8.2).",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1
+      }
+    },
+    "operands": {
+      "description": "Each operand kind a token can take: the ABNF (Appendix F) it stands for and an equivalent regular expression.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["abnf", "pattern"],
+        "additionalProperties": false,
+        "properties": {
+          "abnf": {
+            "type": "string"
+          },
+          "pattern": {
+            "description": "A regular expression for the same text, anchored by the reader, matched without regard to case.",
+            "type": "string"
+          }
+        }
+      }
+    },
+    "features": {
+      "description": "The faceted record of every modifier, alias, macro and directive (Appendix C).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/feature"
+      }
+    },
+    "tokens": {
+      "description": "Every token the grammar derives, one entry per ABNF rule and feature.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/token"
+      }
+    }
+  },
+  "$defs": {
+    "feature": {
+      "type": "object",
+      "required": ["name", "status", "stage", "verb", "channel", "priority"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "status": {
+          "enum": ["primitive", "alias", "macro", "directive"]
+        },
+        "aliasOf": {
+          "type": "string"
+        },
+        "stage": {
+          "enum": [1, 2, 3]
+        },
+        "verb": {
+          "type": "string"
+        },
+        "channel": {
+          "enum": ["pool", "total"]
+        },
+        "priority": {
+          "type": "integer"
+        }
+      }
+    },
+    "token": {
+      "type": "object",
+      "required": ["rule", "kind", "feature", "literals", "operand", "level", "section"],
+      "additionalProperties": false,
+      "properties": {
+        "rule": {
+          "description": "The Appendix F rule this token derives from.",
+          "type": "string"
+        },
+        "abnfRule": {
+          "description": "Where rule names a subdivision, the Appendix F rule that holds it.",
+          "type": "string"
+        },
+        "kind": {
+          "enum": ["die", "modifier", "alternative", "operator", "group", "directive", "annotation"]
+        },
+        "feature": {
+          "description": "The die type, feature record or operator this token spells.",
+          "type": "string"
+        },
+        "literals": {
+          "description": "The token's literal text, matched without regard to case (Section 8.1).",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "operand": {
+          "description": "A key of operands.",
+          "type": "string"
+        },
+        "level": {
+          "description": "The lowest conformance level that requires this token (Table 10.1).",
+          "enum": [1, 2, 3, 4]
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^\\d+(\\.\\d+)*$"
+        },
+        "notBefore": {
+          "description": "The token does not match when one of these follows its literal.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rejectBefore": {
+          "description": "When one of these follows the literal and no operand is written, the notation MUST be rejected: the literal is committed (P3), so the text cannot be read another way.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "after": {
+          "description": "The token may follow only these rules.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rdn": {
+          "description": "For an alternative spelling: the RDN form each literal stands for (Table 8.9).",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "defaultTarget": {
+          "description": "For an alternative spelling with no condition: the face it targets (Section 8.9).",
+          "oneOf": [
+            {
+              "enum": ["lowest", "highest"]
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "enum": ["lowest", "highest"]
+              }
+            }
+          ]
+        },
+        "note": {
+          "type": "string"
+        },
+        "trailing": {
+          "description": "The token matches only where nothing but further tokens of the same rule follows it.",
+          "const": true
+        }
+      }
+    }
+  }
+}

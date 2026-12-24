@@ -6,6 +6,7 @@ The specification of the RANDSUM Dice Notation (RDN), a format for dice rolls in
 - **Version:** 0.11.0 (draft community specification)
 - **Vectors:** [`vectors/v0.11.0.json`](vectors/v0.11.0.json), described by [`schema/conformance.schema.json`](schema/conformance.schema.json)
 - **Claims and claim tests:** [`claims/v0.11.0.json`](claims/v0.11.0.json), described by [`schema/claims.schema.json`](schema/claims.schema.json)
+- **Lexicon:** [`lexicon/v0.11.0.json`](lexicon/v0.11.0.json), described by [`schema/lexicon.schema.json`](schema/lexicon.schema.json): every token of the grammar with its operand (ABNF and a regular expression), feature, level and section, and each modifier's faceted record, as data to generate a lexer from
 - **Badges:** https://notation.randsum.dev/conformance/
 
 | Path | What it is | Licence |
@@ -13,7 +14,8 @@ The specification of the RANDSUM Dice Notation (RDN), a format for dice rolls in
 | `spec/` | The specification, one Markdown file per version | [CC BY 4.0](spec/LICENSE.md) |
 | `vectors/` | Conformance test vectors, one JSON file per version | [MIT](LICENSE) |
 | `claims/` | Every claim of the specification, and the claim tests that check them, one JSON file per version | [MIT](LICENSE) |
-| `schema/` | JSON Schema for the vectors files | [MIT](LICENSE) |
+| `lexicon/` | The notation's tokens and modifier records as data, one JSON file per version, checked against the specification | [MIT](LICENSE) |
+| `schema/` | JSON Schema for the vectors, claims and lexicon files | [MIT](LICENSE) |
 | `src/`, `examples/` | The `rdn-conformance` runner and example adapters | [MIT](LICENSE) |
 
 ## Prove your roller conforms
