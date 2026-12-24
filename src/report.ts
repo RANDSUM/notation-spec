@@ -161,23 +161,54 @@ export function recordsProfile(
   level: number,
   claimed: boolean
 ): ProfileResult {
+  return profileResult(file, report, claims, level, claimed, 'Records')
+}
+
+/**
+ * The Descriptions profile (Section 10.9.2) for an implementation that claims
+ * `level`: every step's description, on the records the level requires, must
+ * match. It needs the Records profile, which a claim names too.
+ */
+export function descriptionsProfile(
+  file: ConformanceFile,
+  report: ConformanceReport,
+  claims: ClaimsReport | undefined,
+  level: number,
+  claimed: boolean
+): ProfileResult {
+  return profileResult(file, report, claims, level, claimed, 'Descriptions')
+}
+
+function profileResult(
+  file: ConformanceFile,
+  report: ConformanceReport,
+  claims: ClaimsReport | undefined,
+  level: number,
+  claimed: boolean,
+  name: 'Records' | 'Descriptions'
+): ProfileResult {
+  const check = name === 'Records' ? 'record' : 'description'
+  const flag = name === 'Records' ? '--records' : '--descriptions'
   const levelOf = new Map(file.vectors.map(v => [v.id, v.conformanceLevel]))
-  const checked = report.outcomes.filter(o => o.record !== undefined)
+  const checked = report.outcomes.filter(o => o[check] !== undefined)
   const vectors = checked.filter(o => (levelOf.get(o.id) ?? 1) <= level)
-  const failing = vectors.filter(o => o.record?.passed !== true).map(o => o.id)
-  const tests = (claims?.tests ?? []).filter(t => t.records === true && t.unchecked !== true)
+  const failing = vectors.filter(o => o[check]?.passed !== true).map(o => o.id)
+  const tests = (claims?.tests ?? []).filter(
+    t => (name === 'Records' ? t.records : t.descriptions) === true && t.unchecked !== true
+  )
   const required = tests.filter(t => t.required)
   const failingTests = required.filter(t => t.status !== 'pass').map(t => t.id)
+  const what = name === 'Records' ? 'records' : 'descriptions'
   return {
-    name: 'Records',
+    name,
     claimed,
     vectors: { total: vectors.length, passed: vectors.length - failing.length },
     tests: { total: required.length, passed: required.length - failingTests.length },
     problems: [
-      ...(claimed && checked.length === 0 ? ['no roll records checked: run with --records'] : []),
+      ...(claimed && checked.length === 0 ? [`no ${what} checked: run with ${flag}`] : []),
       ...(failing.length === 0
         ? []
-        : [`${failing.length} records do not match: ${idList(failing)}`]),
+        : [`${failing.length} ${what} do not match: ${idList(failing)}`]),
       ...(failingTests.length === 0
         ? []
         : [`${failingTests.length} claim tests fail: ${idList(failingTests)}`])

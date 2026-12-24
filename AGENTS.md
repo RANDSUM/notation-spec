@@ -26,7 +26,7 @@ The reference adapter runs against `vendor/roller/`, a build of `@randsum/roller
 
 ## CI and releases
 
-`.github/workflows/ci.yml` runs `check` (build, typecheck, Biome, every test against the vendored roller; required) and `roller-main`, which builds roller from RANDSUM/randsum's current main and runs `rdn-conformance --level 4 --require-claims` against it, on every push, pull request and daily. `roller-main` is not required, since the two repositories change in separate pull requests, but a red run means spec and roller disagree.
+`.github/workflows/ci.yml` runs `check` (build, typecheck, Biome, every test against the vendored roller; required) and `roller-main`, which builds roller from RANDSUM/randsum's current main and runs `rdn-conformance --level 4 --require-claims --descriptions` against it (every level and both profiles), on every push, pull request and daily. `roller-main` is not required, since the two repositories change in separate pull requests, but a red run means spec and roller disagree.
 
 `.github/workflows/release.yml` runs after green CI on main. To release, raise `version` in `package.json` and add the version's entry to `CHANGELOG.md` in the pull request; the workflow publishes any version npm does not have yet with npm Trusted Publishing (environment `npm`, no token). It also tags each new spec revision `v<version>-rev.<n>` from the newest spec file's front matter, with a GitHub release carrying the standalone binaries from `scripts/build-binaries.ts`. Never run `npm publish` by hand.
 
@@ -39,5 +39,5 @@ bun run lint        # biome ci .
 bun run vendor:roller -- --ref main   # rebuild vendor/roller from RANDSUM/randsum
 bun run test        # bun test --parallel --randomize
 bun run typecheck   # bun check
-node dist/cli.js --require-claims -- bun examples/randsum-roller/adapter.ts   # vectors and claim tests against roller
+node dist/cli.js --require-claims --descriptions -- bun examples/randsum-roller/adapter.ts   # vectors, claim tests and both profiles against roller
 ```

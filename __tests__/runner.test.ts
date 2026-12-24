@@ -5,13 +5,15 @@ import { recordsProfile } from '../src/report'
 import {
   badgeMarkdown,
   formatReport,
+  hasDescriptions,
+  hasDescriptionsIn,
   hasRecords,
   judge,
   requestFor,
   runConformance
 } from '../src/runner'
-import type { ConformanceFile, ConformanceVector } from '../src/types'
-import file from '../vectors/v0.12.0.json'
+import type { ConformanceFile, ConformanceVector, RollRecordJson } from '../src/types'
+import file from '../vectors/v0.13.0.json'
 
 const CONFORMANCE_FILE = file as ConformanceFile
 const vector = (id: number): ConformanceVector => {
@@ -137,6 +139,48 @@ describe('the Records profile (Section 10.9.1)', () => {
       '1 records do not match: #55'
     ])
     expect(formatReport(report)).toContain('#55 4d6!R{1}: expected a record, got none')
+  })
+})
+
+describe('the Descriptions profile (Section 10.9.2)', () => {
+  const withRecord = vector(55)
+  const answer = () => JSON.parse(JSON.stringify(evaluate(requestFor(withRecord))))
+
+  test('reaches Level 4 (Full) with Records and Descriptions', async () => {
+    const report = await runConformance(CONFORMANCE_FILE, evaluate, { descriptions: true })
+    expect(report.records?.passed).toBe(true)
+    expect(report.descriptions?.failing).toEqual([])
+    expect(report.descriptions?.passed).toBe(true)
+    expect(formatReport(report)).toMatch(/Descriptions profile +pass +130 records/)
+    expect(hasDescriptionsIn(CONFORMANCE_FILE)).toBe(true)
+  })
+
+  test('a description is checked only when asked for, and fails only the Descriptions profile', () => {
+    const response = answer()
+    response.record.pools[0].steps[1].description = 'Reroll some dice'
+    expect(judge(withRecord, response, { records: true }).description).toBeUndefined()
+    const outcome = judge(withRecord, response, { descriptions: true })
+    expect(outcome.passed).toBe(true)
+    expect(outcome.record).toEqual({ passed: true })
+    expect(outcome.description?.passed).toBe(false)
+    expect(outcome.description?.reason).toMatch(/pools\[0\]\.steps\[1\]\.description/)
+  })
+
+  test('a record without descriptions fails the profile', () => {
+    const response = answer()
+    for (const step of response.record.pools[0].steps) delete step.description
+    expect(judge(withRecord, response, { descriptions: true }).description?.passed).toBe(false)
+  })
+
+  test('every step of every expected record has a description (Section 11.3)', () => {
+    const records = CONFORMANCE_FILE.vectors.flatMap(v => [
+      ...(v.expectedRecord === undefined ? [] : [v.expectedRecord]),
+      ...(v.expectedResults ?? []).flatMap(r => (r.record === undefined ? [] : [r.record]))
+    ])
+    const steps = (record: RollRecordJson) => record.pools.flatMap(pool => pool.steps)
+    expect(records.length).toBeGreaterThan(0)
+    expect(records.every(hasDescriptions)).toBe(true)
+    expect(records.flatMap(steps).filter(step => step.description === undefined)).toEqual([])
   })
 })
 

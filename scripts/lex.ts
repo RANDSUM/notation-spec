@@ -4,7 +4,7 @@
  * implementation to generate its own lexer; the claims file uses it to give each
  * claim test the conformance level of the features it exercises.
  */
-import lexicon from '../lexicon/v0.12.0.json'
+import lexicon from '../lexicon/v0.13.0.json'
 
 export interface LexiconToken {
   readonly rule: string

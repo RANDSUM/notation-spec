@@ -202,6 +202,10 @@
         },
         "total": {
           "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "description": "What the step did, in the words of Table 10.3 (Section 10.9.2)."
         }
       }
     },
