@@ -1,8 +1,16 @@
 /**
-* Type for custom random number generators.
-* Must return a number in the range [0, 1).
+* The die a draw is for, which the roller passes to its random source: `sides`,
+* and on a Fate or zero-bias die its faces in order. The draw picks the face at
+* `Math.floor(fraction * sides)`, so a source that replays known values (a
+* conformance adapter, a recorded roll) can map each value to its fraction.
+* A source that ignores it, such as `Math.random`, is unaffected.
 */
-type RandomFn = () => number;
+interface RandomDie {
+	readonly sides: number;
+	readonly faces?: readonly number[];
+}
+/** A source of random numbers in [0, 1). The roller passes the die it draws for. */
+type RandomFn = (die?: RandomDie) => number;
 /**
 * Creates a deterministic random number generator from a seed.
 *
@@ -62,4 +70,19 @@ interface QueueRandomOptions {
 * in-repo, the notation-spec reference adapter and roller's tests use it.
 */
 declare function createQueueRandom(options: QueueRandomOptions): RandomFn;
-export { QueueRandomOptions, RandomFn, createQueueRandom, createSeededRandom };
+/**
+* Creates a random function that replays die values in the order they are drawn,
+* whatever die each is for. The roller tells its random source which die it draws
+* for (`RandomDie`), so each value maps to the right fraction: on a Fate or
+* zero-bias die a value is one of its faces, and on any other die it counts from 1
+* (a Custom Faces value is its face's position in the list, from 1).
+*
+* Unlike {@link createQueueRandom}, one queue serves notation whose dice differ in
+* size (`1d20+4dF`, `{1d6,1d8}kh`). A draw dice shuffle asks for no die, so it
+* cannot be replayed.
+*
+* @throws Error when the queue runs out, a value is not a face of its die, or a
+*   draw names no die
+*/
+declare function createReplayRandom(values: readonly number[]): RandomFn;
+export { QueueRandomOptions, RandomFn, createQueueRandom, createReplayRandom, createSeededRandom };

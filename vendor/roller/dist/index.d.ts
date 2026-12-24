@@ -117,7 +117,7 @@ interface CountOptions extends ComparisonOptions {
 	/** If true, below-threshold count subtracts from above-threshold count */
 	deduct?: boolean;
 }
-type ModifierConfig = number | number[] | boolean | "asc" | "desc" | ComparisonOptions | CountOptions | DropOptions | KeepOptions | ReplaceOptions | ReplaceOptions[] | RerollOptions | UniqueOptions;
+type ModifierConfig = number | number[] | boolean | "asc" | "desc" | ComparisonOptions | CountOptions | DropOptions | KeepOptions | ReplaceOptions | ReplaceOptions[] | RerollOptions | ExplodeLimitOptions | UniqueOptions;
 interface ModifierOptions {
 	/** Cap roll values to a range */
 	cap?: ComparisonOptions;
@@ -157,13 +157,28 @@ interface ModifierOptions {
 	multiplyTotal?: number;
 	/** Explode through a sequence of die sizes */
 	explodeSequence?: number[];
+	/** Explode each die once: a new die never explodes */
+	explodeOnce?: boolean | ComparisonOptions;
+	/** Explode, chaining, until this many new dice are in the pool */
+	explodeLimit?: ExplodeLimitOptions;
+	/** Total the dice, each matching die counting as its negative value */
+	subtractFailures?: ComparisonOptions;
+	/** Total the dice, each matching die counting as -1 */
+	deductFailures?: ComparisonOptions;
+	/** Margin counted down from a target: the target minus the total */
+	marginBelow?: number;
+}
+/** Explode Limit (`!N`, `!N{..}`): at most `limit` new dice, on `on` or the highest face. */
+interface ExplodeLimitOptions {
+	readonly limit: number;
+	readonly on?: ComparisonOptions;
 }
 /**
 * The die-type of a parsed pool. `standard` covers ordinary NdS (and percentile,
 * which is d100); the remaining kinds are the special dice whose face semantics
 * must survive parsing.
 */
-type ParsedDieType = "standard" | "percentile" | "fate" | "custom" | "draw" | "geometric" | "zeroBias";
+type ParsedDieType = "standard" | "percentile" | "fate" | "custom" | "draw" | "geometric" | "zeroBias" | "coin";
 /**
 * The result of parsing a dice notation string.
 * Similar to RollOptions but with sides always numeric and
@@ -237,6 +252,13 @@ interface ValidValidationResult {
 	options: ParsedNotationOptions[];
 	/** Notation strings for each roll */
 	notation: DiceNotation[];
+	/**
+	* Present when the rolls combine in a way a sum of them cannot say (parentheses,
+	* a pool group, a die times a die): the whole notation, without whitespace or
+	* its repeat, as `(1d8+4)*2`. `notation`, `description` and `options` then
+	* describe its dice alone, without that arithmetic; roll this to roll it all.
+	*/
+	expression?: string;
 	/** No error on success */
 	error: null;
 }
@@ -346,12 +368,27 @@ type GeometricDieNotation = `${"g" | "G"}${number}` | `${number}${"g" | "G"}${nu
 * roll("DD6")           // draw die (no replacement)
 * ```
 */
-type RollArgument<T = string> = RollOptions<T> | DiceNotation | FateDieNotation | PercentileDie | ZeroBiasNotation | CustomFacesNotation | DrawDieNotation | GeometricDieNotation | number;
 /**
-* Type for custom random number generators.
-* Must return a number in the range [0, 1).
+* Notation that opens with a parenthesis, a pool group or a number before an
+* operator, or with a die before a parenthesis or group (RDN 8.7, 8.10):
+* `(1d8+4)*2`, `{1d20,1d20}kl+5`, `2*1d6`, `3+1d6`, `2d8-(1d4)`.
+* `validateNotation` or `roll()` decides whether the rest is valid.
 */
-type RandomFn = () => number;
+type ExpressionNotation = `${"" | "+" | "-"}(${string}` | `${"" | "+" | "-"}{${string}` | `${number}${"*" | "+" | "-" | "%" | "//"}${string}` | `${number | ""}${"d" | "D"}${number}${"+" | "-" | "*" | "%" | "//"}${"(" | "{"}${string}`;
+type RollArgument<T = string> = RollOptions<T> | DiceNotation | ExpressionNotation | FateDieNotation | PercentileDie | ZeroBiasNotation | CustomFacesNotation | DrawDieNotation | GeometricDieNotation | number;
+/**
+* The die a draw is for, which the roller passes to its random source: `sides`,
+* and on a Fate or zero-bias die its faces in order. The draw picks the face at
+* `Math.floor(fraction * sides)`, so a source that replays known values (a
+* conformance adapter, a recorded roll) can map each value to its fraction.
+* A source that ignores it, such as `Math.random`, is unaffected.
+*/
+interface RandomDie {
+	readonly sides: number;
+	readonly faces?: readonly number[];
+}
+/** A source of random numbers in [0, 1). The roller passes the die it draws for. */
+type RandomFn = (die?: RandomDie) => number;
 /**
 * Configuration options for roll execution.
 */
@@ -514,6 +551,14 @@ interface RollerRollResult<T = string> {
 	values: (number | T)[];
 	/** Combined total of all rolls */
 	total: number;
+	/**
+	* For one notation with a repeat (`4d6Lx6`): each evaluation's records and
+	* total, in order. Their totals sum to `total`.
+	*/
+	evaluations?: {
+		readonly rolls: RollRecord<T>[];
+		readonly total: number;
+	}[];
 }
 /**
 * Rolls dice according to RANDSUM notation.
@@ -720,4 +765,4 @@ declare function modifiersToDescription(modifiers: ModifierOptions | undefined):
 * @returns Suggested correction, or undefined if no suggestion
 */
 declare function suggestNotationFix(notation: string): string | undefined;
-export { ComparisonOptions, CountOptions, CustomFacesNotation, DiceNotation, DrawDieNotation, DropOptions, ERROR_CODES, ErrorCode, ErrorContext, FateDieNotation, GeometricDieNotation, KeepOptions, ModifierCategory, ModifierError, ModifierOptions, NotationParseError, PercentileDie, RandomFn, RandsumError, ReplaceOptions, RerollOptions, RollArgument, RollConfig, RollError, RollOptions, RollRecord, RollerRollResult, Token, TokenCategory, UniqueOptions, ValidationError, ValidationErrorInfo, ValidationResult, ZeroBiasNotation, isDiceNotation, modifiersToDescription, modifiersToNotation, notation, notationToOptions, optionsToDescription, optionsToNotation, roll, suggestNotationFix, tokenize, validateFinite, validateInteger, validateNonNegative, validateNotation, validateRange };
+export { ComparisonOptions, CountOptions, CustomFacesNotation, DiceNotation, DrawDieNotation, DropOptions, ERROR_CODES, ErrorCode, ErrorContext, ExplodeLimitOptions, ExpressionNotation, FateDieNotation, GeometricDieNotation, KeepOptions, ModifierCategory, ModifierError, ModifierOptions, NotationParseError, PercentileDie, RandomDie, RandomFn, RandsumError, ReplaceOptions, RerollOptions, RollArgument, RollConfig, RollError, RollOptions, RollRecord, RollerRollResult, Token, TokenCategory, UniqueOptions, ValidationError, ValidationErrorInfo, ValidationResult, ZeroBiasNotation, isDiceNotation, modifiersToDescription, modifiersToNotation, notation, notationToOptions, optionsToDescription, optionsToNotation, roll, suggestNotationFix, tokenize, validateFinite, validateInteger, validateNonNegative, validateNotation, validateRange };

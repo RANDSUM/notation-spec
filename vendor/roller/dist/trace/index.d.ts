@@ -42,7 +42,7 @@ interface CountOptions extends ComparisonOptions {
 	/** If true, below-threshold count subtracts from above-threshold count */
 	deduct?: boolean;
 }
-type ModifierConfig = number | number[] | boolean | "asc" | "desc" | ComparisonOptions | CountOptions | DropOptions | KeepOptions | ReplaceOptions | ReplaceOptions[] | RerollOptions | UniqueOptions;
+type ModifierConfig = number | number[] | boolean | "asc" | "desc" | ComparisonOptions | CountOptions | DropOptions | KeepOptions | ReplaceOptions | ReplaceOptions[] | RerollOptions | ExplodeLimitOptions | UniqueOptions;
 interface ModifierOptions {
 	/** Cap roll values to a range */
 	cap?: ComparisonOptions;
@@ -82,6 +82,21 @@ interface ModifierOptions {
 	multiplyTotal?: number;
 	/** Explode through a sequence of die sizes */
 	explodeSequence?: number[];
+	/** Explode each die once: a new die never explodes */
+	explodeOnce?: boolean | ComparisonOptions;
+	/** Explode, chaining, until this many new dice are in the pool */
+	explodeLimit?: ExplodeLimitOptions;
+	/** Total the dice, each matching die counting as its negative value */
+	subtractFailures?: ComparisonOptions;
+	/** Total the dice, each matching die counting as -1 */
+	deductFailures?: ComparisonOptions;
+	/** Margin counted down from a target: the target minus the total */
+	marginBelow?: number;
+}
+/** Explode Limit (`!N`, `!N{..}`): at most `limit` new dice, on `on` or the highest face. */
+interface ExplodeLimitOptions {
+	readonly limit: number;
+	readonly on?: ComparisonOptions;
 }
 /**
 * Template literal type for dice notation strings.
@@ -186,7 +201,14 @@ type GeometricDieNotation = `${"g" | "G"}${number}` | `${number}${"g" | "G"}${nu
 * roll("DD6")           // draw die (no replacement)
 * ```
 */
-type RollArgument<T = string> = RollOptions<T> | DiceNotation | FateDieNotation | PercentileDie | ZeroBiasNotation | CustomFacesNotation | DrawDieNotation | GeometricDieNotation | number;
+/**
+* Notation that opens with a parenthesis, a pool group or a number before an
+* operator, or with a die before a parenthesis or group (RDN 8.7, 8.10):
+* `(1d8+4)*2`, `{1d20,1d20}kl+5`, `2*1d6`, `3+1d6`, `2d8-(1d4)`.
+* `validateNotation` or `roll()` decides whether the rest is valid.
+*/
+type ExpressionNotation = `${"" | "+" | "-"}(${string}` | `${"" | "+" | "-"}{${string}` | `${number}${"*" | "+" | "-" | "%" | "//"}${string}` | `${number | ""}${"d" | "D"}${number}${"+" | "-" | "*" | "%" | "//"}${"(" | "{"}${string}`;
+type RollArgument<T = string> = RollOptions<T> | DiceNotation | ExpressionNotation | FateDieNotation | PercentileDie | ZeroBiasNotation | CustomFacesNotation | DrawDieNotation | GeometricDieNotation | number;
 /**
 * Record of a single modifier's effect on the dice pool.
 *
