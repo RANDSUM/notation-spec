@@ -3,10 +3,10 @@
 The specification of the RANDSUM Dice Notation (RDN), a format for dice rolls in tabletop games (`4d6L`, `1d20+5`, `3d6!{>5}`), with its conformance test vectors, a claim test for every checkable claim of the text, and a runner that proves which conformance level an implementation reaches.
 
 - **Read it:** https://notation.randsum.dev/
-- **Version:** 0.11.0 (draft community specification)
-- **Vectors:** [`vectors/v0.11.0.json`](vectors/v0.11.0.json), described by [`schema/conformance.schema.json`](schema/conformance.schema.json)
-- **Claims and claim tests:** [`claims/v0.11.0.json`](claims/v0.11.0.json), described by [`schema/claims.schema.json`](schema/claims.schema.json)
-- **Lexicon:** [`lexicon/v0.11.0.json`](lexicon/v0.11.0.json), described by [`schema/lexicon.schema.json`](schema/lexicon.schema.json): every token of the grammar with its operand (ABNF and a regular expression), feature, level and section, and each modifier's faceted record, as data to generate a lexer from
+- **Version:** 0.12.0 (draft community specification)
+- **Vectors:** [`vectors/v0.12.0.json`](vectors/v0.12.0.json), described by [`schema/conformance.schema.json`](schema/conformance.schema.json)
+- **Claims and claim tests:** [`claims/v0.12.0.json`](claims/v0.12.0.json), described by [`schema/claims.schema.json`](schema/claims.schema.json)
+- **Lexicon:** [`lexicon/v0.12.0.json`](lexicon/v0.12.0.json), described by [`schema/lexicon.schema.json`](schema/lexicon.schema.json): every token of the grammar with its operand (ABNF and a regular expression), feature, level and section, and each modifier's faceted record, as data to generate a lexer from
 - **Badges:** https://notation.randsum.dev/conformance/
 
 | Path | What it is | Licence |
@@ -32,7 +32,7 @@ Conformance comes in four levels, each a superset of the one before (spec Sectio
 3. The runner prints each level's vector results, then the claim tests, and ends with a report for the level you claim with `--level` (without it, the highest level the vectors reach):
 
    ```
-   Conformance report: RDN 0.11.0 Level 2 (VTT Baseline)
+   Conformance report: RDN 0.12.0 Level 2 (VTT Baseline)
 
      Level                   Status    Vectors               Claim tests
      1 Core                  required  30/30                 171/171
@@ -48,13 +48,13 @@ Conformance comes in four levels, each a superset of the one before (spec Sectio
        4.1#6    A standard die produces values uniformly distributed over the integers 1 to S inclusive.
        ...
 
-   RDN 0.11.0 Level 2 (VTT Baseline) conformant.
+   RDN 0.12.0 Level 2 (VTT Baseline) conformant.
 
    Badge:
-     [![RDN 0.11.0 Level 2: VTT Baseline](https://notation.randsum.dev/badges/v0.11.0/level-2.svg)](https://notation.randsum.dev/v/0.11.0/#10-conformance-levels)
+     [![RDN 0.12.0 Level 2: VTT Baseline](https://notation.randsum.dev/badges/v0.12.0/level-2.svg)](https://notation.randsum.dev/v/0.12.0/#10-conformance-levels)
    ```
 
-   Below the levels the report lists the spec version's conformance profiles, such as roll records and descriptions: add-ons claimed on top of any level, each with its own vectors and claim tests. A claimed profile that fails fails the claim; one you pass joins it, as in "RDN 0.12.0 Level 2 (VTT Baseline) conformant, with Records". RDN 0.11.0 defines no profiles.
+   Below the levels the report lists the spec version's conformance profiles, such as roll records and descriptions: add-ons claimed on top of any level, each with its own vectors and claim tests. A claimed profile that fails fails the claim; one you pass joins it, as in "RDN 0.12.0 Level 2 (VTT Baseline) conformant, with Records". RDN 0.12.0 defines one, Records (Section 10.9.1); `--records` checks it.
 
    Each row of the level table is one layer of the spec: the result vectors and claim tests whose notation uses a feature of that level (Table 10.1), and last the notation every level must reject. When the claim does not hold, the report lists why in place of the badge: required vectors or claim tests that fail, and any vector or test above the level that gave a wrong result rather than an error, since a feature you support beyond your level must behave as specified.
 
@@ -74,6 +74,7 @@ Conformance comes in four levels, each a superset of the one before (spec Sectio
 | `--no-claims` | Run the vectors alone |
 | `--require-claims` | Also exit non-zero unless every claim test the level requires passes, and none above it gives a wrong result |
 | `--json` | Print the full report as JSON, with the final report under `summary` |
+| `--records` | Check each roll record too, and exit non-zero unless the Records profile holds at the `--level` asked for (spec Section 10.9.1) |
 | `--timeout <ms>` | How long to wait for each answer (default 5000) |
 
 You don't have to use the runner: the vectors file stands alone, and spec Section 11.3 says how to use it with your own test framework.
@@ -102,6 +103,16 @@ The runner starts the adapter command once and talks to it in [JSON Lines](https
 - `seeded: false` says the result was rolled without replaying the request's rolls. Custom faces and draw dice depend on how an implementation maps random numbers to faces and shuffles, so for vectors 31, 33 and 51 such a result is checked against the vector's `unseeded` field instead: the right number of dice, every value one of its faces, distinct where it says so, and a total that is the pool's sum, or `null` where the vector has none. On any other vector `seeded: false` relaxes nothing.
 - `id` is optional; when present it must match the request.
 
+### The Records profile
+
+An implementation that reports what each roll did can claim the Records profile beside its level (spec Section 10.9). Add `"record"` to each result, and to each entry of `results`: the roll's expression tree with each node's value, and for each die expression its steps, the dice as rolled, then one step per modifier with the pool after it, where each die was before it (`origins`), and the total where the step sets one.
+
+```json
+{"id":55,"pool":[4,3,6,2,5],"total":20,"record":{"expression":{"kind":"dice","pool":0,"value":20},"pools":[{"steps":[{"pool":[1,3,6,2],"origins":[null,null,null,null]},{"modifier":"Explode","pool":[1,3,6,2,5],"origins":[0,1,2,3,null]},{"modifier":"Reroll","pool":[4,3,6,2,5],"origins":[0,1,2,3,4]}]}]}}
+```
+
+Run with `--records` to check them against each vector's `expectedRecord`, and the claim tests that carry `expectRecord`. Members the spec does not define are ignored, so an adapter may pass its own record through with extra fields. Without `--records`, records are not checked and an adapter need not send them.
+
 ### Protocol additions for claim tests
 
 Claim tests (below) use the same requests and responses, with three optional additions. An adapter that knows none of them still passes most claim tests.
@@ -114,7 +125,7 @@ In a claim test's `seedRolls`, the values are one queue in the order the dice ar
 
 ## Claim tests
 
-The vectors decide your level. The claim tests go further: [`claims/v0.11.0.json`](claims/v0.11.0.json) lists every claim the specification makes (each sentence, table row, example line and grammar rule of its normative text, with an id such as `6.5.2#4`), and says how each is checked:
+The vectors decide your level. The claim tests go further: [`claims/v0.12.0.json`](claims/v0.12.0.json) lists every claim the specification makes (each sentence, table row, example line and grammar rule of its normative text, with an id such as `6.5.2#4`), and says how each is checked:
 
 - `test`: one or more claim tests cite it.
 - `declaration`: only the implementation can state it, such as how evenly it maps random values to faces, or what an API beyond notation does. Its `reason` says what to state.
@@ -137,8 +148,8 @@ The runner also has a library API for implementations in JavaScript, which skips
 
 ```ts
 import { formatSummary, runClaims, runConformance, summarize } from '@randsum/notation-spec'
-import vectors from '@randsum/notation-spec/vectors/v0.11.0.json' with { type: 'json' }
-import claims from '@randsum/notation-spec/claims/v0.11.0.json' with { type: 'json' }
+import vectors from '@randsum/notation-spec/vectors/v0.12.0.json' with { type: 'json' }
+import claims from '@randsum/notation-spec/claims/v0.12.0.json' with { type: 'json' }
 
 const evaluate = request => myAdapter(request)
 const report = await runConformance(vectors, evaluate)
@@ -148,7 +159,7 @@ console.log(formatSummary(summarize(vectors, report, claims, claimReport, 2)))
 
 ## Claiming a level
 
-Once the runner's report for your level says it holds, say so in the form "RDN 0.11.0 Level N (Name) conformant" and show that level's badge, linked to the spec. Every badge, with Markdown and HTML to paste, is at https://notation.randsum.dev/conformance/.
+Once the runner's report for your level says it holds, say so in the form "RDN 0.12.0 Level N (Name) conformant", adding ", with Records" when `--records` passes too, and show that level's badge, linked to the spec. Every badge, with Markdown and HTML to paste, is at https://notation.randsum.dev/conformance/.
 
 ## Versions and changes
 

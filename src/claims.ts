@@ -1,4 +1,4 @@
-import type { AdapterResponse, Evaluate, VectorRequest } from './runner'
+import { type AdapterResponse, type Evaluate, recordDifference, type VectorRequest } from './runner'
 import type { Claim, ClaimTest, ClaimsFile, ExpectedResult } from './types'
 
 /**
@@ -21,15 +21,30 @@ export interface TestOutcome {
   readonly required: boolean
   readonly status: TestStatus
   readonly reason?: string
+  /**
+   * True on a test of a profile the run does not check (a Records test without
+   * `--records`): skipped, and not required for the claims to pass.
+   */
+  readonly unchecked?: true
+  /** True on a test of the Records profile (it has `expectRecord` or records in `expectResults`). */
+  readonly records?: true
+}
+
+/** What a claims run checks beyond the levels. */
+export interface ClaimsOptions {
+  /** Run the Records profile's tests (Section 10.9.1). */
+  readonly records?: boolean
 }
 
 /**
  * A claim's result: `pass` when every test that cites it passes, `fail` when any
  * fails, `skip` when none fails but one the claimed level requires was skipped,
- * `beyond` when the claimed level requires none of its tests, and for a claim no
- * test can check, its `check` (`declaration` or `document`).
+ * `beyond` when the claimed level requires none of its tests, `unchecked` when
+ * every test that cites it belongs to a profile the run does not check, and for a
+ * claim no test can check, its `check` (`declaration` or `document`).
  */
-export type ClaimStatus = 'pass' | 'fail' | 'skip' | 'beyond' | 'declaration' | 'document'
+export type ClaimStatus =
+  'pass' | 'fail' | 'skip' | 'beyond' | 'unchecked' | 'declaration' | 'document'
 
 export interface ClaimOutcome {
   readonly id: string
@@ -47,7 +62,8 @@ export interface ClaimsReport {
   /**
    * True when every test the level requires passed, none was skipped, and no test
    * above the level gave a wrong result: a feature an implementation supports
-   * beyond its level MUST behave as specified (Section 10.6).
+   * beyond its level MUST behave as specified (Section 10.6). Tests of a profile
+   * the run does not check are left out.
    */
   readonly passed: boolean
 }
@@ -102,9 +118,27 @@ function resultsFailure(
     const got = results[i] ?? {}
     return !Array.isArray(got.pool) || !sameValues(got.pool, want.pool) || got.total !== want.total
   })
-  return index === -1
-    ? undefined
-    : `result ${index + 1}: expected ${show(expected[index])}, got ${show(results[index])}`
+  if (index !== -1) {
+    const { record: _, ...want } = expected[index] ?? { pool: [], total: 0 }
+    const { record: __, ...got } = results[index] ?? {}
+    return `result ${index + 1}: expected ${show(want)}, got ${show(got)}`
+  }
+  const records = expected.map((want, i) =>
+    want.record === undefined
+      ? undefined
+      : results[i]?.record === undefined
+        ? 'expected a record, got none'
+        : recordDifference(want.record, results[i]?.record)
+  )
+  const wrong = records.findIndex(why => why !== undefined)
+  return wrong === -1 ? undefined : `result ${wrong + 1}: ${records[wrong]}`
+}
+
+/** A test of the Records profile: it expects a roll record (Section 10.9.1). */
+export function isRecordsTest(test: ClaimTest): boolean {
+  return (
+    test.expectRecord !== undefined || (test.expectResults ?? []).some(r => r.record !== undefined)
+  )
 }
 
 /** Why a response fails a `roll` or `accept` test (draws aside), or undefined. */
@@ -217,6 +251,13 @@ export function judgeTest(
         : `expected an error, got ${answerOf(first)}`
       : resultFailure(test, first)
   if (reason !== undefined) return fail(reason)
+  if (test.expectRecord !== undefined) {
+    const why =
+      first.record === undefined
+        ? 'expected a record, got none'
+        : recordDifference(test.expectRecord, first.record)
+    if (why !== undefined) return fail(why)
+  }
   if (test.expectDraws === undefined) return { ...base, status: 'pass' }
   if (first.draws === undefined) {
     return { ...base, status: 'skip', reason: 'the adapter does not report "draws"' }
@@ -235,7 +276,12 @@ export function claimOutcomes(
   outcomes.forEach(o => o.claims.forEach(id => citing.set(id, [...(citing.get(id) ?? []), o])))
   return claims.map(claim => {
     if (claim.check !== 'test') return { id: claim.id, status: claim.check, tests: [] }
-    const all = citing.get(claim.id) ?? []
+    const citingTests = citing.get(claim.id) ?? []
+    // Tests of a profile the run does not check neither pass nor skip a claim
+    const all = citingTests.filter(t => t.unchecked !== true)
+    if (citingTests.length > 0 && all.length === 0) {
+      return { id: claim.id, status: 'unchecked', tests: [] }
+    }
     const failing = all.filter(t => t.status === 'fail').map(t => t.id)
     if (failing.length > 0) return { id: claim.id, status: 'fail', tests: failing }
     const tests = all.filter(t => t.required)
@@ -260,19 +306,36 @@ async function ask(evaluate: Evaluate, request: VectorRequest): Promise<AdapterR
 
 /**
  * Run every claim test in `file` through `evaluate`, one request at a time, for an
- * implementation that claims `level` (default 4: every test is required).
+ * implementation that claims `level` (default 4: every test is required). Tests
+ * of the Records profile run only with `options.records`.
  */
 export async function runClaims(
   file: ClaimsFile,
   evaluate: Evaluate,
-  level = 4
+  level = 4,
+  options: ClaimsOptions = {}
 ): Promise<ClaimsReport> {
   const tests: TestOutcome[] = []
   for (const test of file.tests) {
+    if (isRecordsTest(test) && options.records !== true) {
+      tests.push({
+        id: test.id,
+        kind: test.kind,
+        notation: notationOf(test),
+        claims: test.claims,
+        level: test.conformanceLevel ?? 1,
+        required: false,
+        status: 'skip',
+        reason: 'a Records profile test: run with --records to check it',
+        unchecked: true,
+        records: true
+      })
+      continue
+    }
     const responses: AdapterResponse[] = []
     for (const request of requestsFor(test)) responses.push(await ask(evaluate, request))
     const crashed = responses.find(r => r.error?.startsWith('adapter failed:') === true)
-    tests.push(
+    const outcome: TestOutcome =
       crashed === undefined
         ? judgeTest(test, responses, level)
         : {
@@ -286,7 +349,7 @@ export async function runClaims(
             status: 'fail',
             reason: crashed.error ?? 'adapter failed'
           }
-    )
+    tests.push(isRecordsTest(test) ? { ...outcome, records: true } : outcome)
   }
   const claims = claimOutcomes(file.claims, tests)
   return {
@@ -294,7 +357,9 @@ export async function runClaims(
     level,
     tests,
     claims,
-    passed: tests.every(t => (t.required ? t.status === 'pass' : t.status !== 'fail'))
+    passed: tests.every(t =>
+      t.unchecked === true ? true : t.required ? t.status === 'pass' : t.status !== 'fail'
+    )
   }
 }
 
@@ -309,6 +374,9 @@ export function formatClaimsReport(report: ClaimsReport): string {
     `RDN ${report.specVersion} claims at Level ${report.level}: ${count('pass')}/${tested} tested claims pass (${required} of ${report.tests.length} tests required)`,
     `  ${count('fail')} failing, ${count('skip')} skipped, ${count('declaration')} for the implementation to declare, ${count('document')} about the document${beyond > 0 ? `, ${beyond} above Level ${report.level}` : ''}`
   ]
+  if (count('unchecked') > 0) {
+    lines.push(`  ${count('unchecked')} of the Records profile, not checked`)
+  }
   const failing = report.tests.filter(t => t.status === 'fail')
   if (failing.length > 0) {
     lines.push('', 'Failing claim tests:')
@@ -318,9 +386,18 @@ export function formatClaimsReport(report: ClaimsReport): string {
       )
     )
   }
-  const skipped = report.tests.filter(t => t.status === 'skip' && t.required).map(t => `#${t.id}`)
+  const skipped = report.tests
+    .filter(t => t.status === 'skip' && t.required && t.unchecked !== true)
+    .map(t => `#${t.id}`)
   if (skipped.length > 0) {
     lines.push('', `Skipped (report "draws" to run them): ${skipped.join(', ')}`)
+  }
+  const unchecked = report.tests.filter(t => t.unchecked === true).length
+  if (unchecked > 0) {
+    lines.push(
+      '',
+      `Not checked: ${unchecked} Records profile tests (run with --records to check them)`
+    )
   }
   return `${lines.join('\n')}\n`
 }

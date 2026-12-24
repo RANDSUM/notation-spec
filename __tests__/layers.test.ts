@@ -12,8 +12,8 @@ import { runClaims } from '../src/claims'
 import { formatSummary, summarize } from '../src/report'
 import { type Evaluate, runConformance } from '../src/runner'
 import type { ClaimsFile, ConformanceFile } from '../src/types'
-import claimsJson from '../claims/v0.11.0.json'
-import vectorsJson from '../vectors/v0.11.0.json'
+import claimsJson from '../claims/v0.12.0.json'
+import vectorsJson from '../vectors/v0.12.0.json'
 
 const VECTORS = vectorsJson as ConformanceFile
 const CLAIMS = claimsJson as ClaimsFile
@@ -67,11 +67,11 @@ describe('profiles in the conformance report', () => {
     ])
     expect(held.conformant).toBe(true)
     expect(held.claim).toBe(
-      'RDN 0.11.0 Level 2 (VTT Baseline) conformant, with Records and Descriptions'
+      'RDN 0.12.0 Level 2 (VTT Baseline) conformant, with Records and Descriptions'
     )
     const text = formatSummary(held)
     expect(text).toStartWith(
-      'Conformance report: RDN 0.11.0 Level 2 (VTT Baseline), with Records and Descriptions'
+      'Conformance report: RDN 0.12.0 Level 2 (VTT Baseline), with Records and Descriptions'
     )
     expect(text).toMatch(/Records\s+claimed\s+10\/10\s+4\/4/)
     expect(text).toMatch(/Other\s+optional\s+9\/10/)
@@ -81,7 +81,7 @@ describe('profiles in the conformance report', () => {
     expect(failed.conformant).toBe(false)
     expect(failed.problems).toEqual(['Records: vector 1 differs'])
     expect(formatSummary(summarize(VECTORS, report, CLAIMS, claims, 2))).toContain(
-      'Profiles: RDN 0.11.0 defines none.'
+      'Profiles: RDN 0.12.0 defines none.'
     )
   })
 })

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
-import VECTORS from '../vectors/v0.11.0.json'
+import VECTORS from '../vectors/v0.12.0.json'
 
 const root = new URL('../', import.meta.url).pathname
 const cli = `${root}dist/cli.js`
@@ -18,14 +18,14 @@ describe('rdn-conformance', () => {
 
   test('proves Level 4 for the reference adapter', () => {
     const { code, out } = run('--level', '4', '--', 'bun', 'examples/randsum-roller/adapter.ts')
-    expect(out).toContain('RDN 0.11.0 Level 4 (Full) conformant.')
-    expect(out).toContain('https://notation.randsum.dev/badges/v0.11.0/level-4.svg')
+    expect(out).toContain('RDN 0.12.0 Level 4 (Full) conformant.')
+    expect(out).toContain('https://notation.randsum.dev/badges/v0.12.0/level-4.svg')
     expect(code).toBe(0)
   })
 
   test('then runs the claim tests, and --require-claims gates on them', () => {
     const { code, out } = run('--require-claims', '--', 'bun', 'examples/randsum-roller/adapter.ts')
-    expect(out).toMatch(/RDN 0\.11\.0 claims at Level 4: (\d+)\/\1 tested claims pass/)
+    expect(out).toMatch(/RDN 0\.12\.0 claims at Level 4: (\d+)\/\1 tested claims pass/)
     expect(out).toContain('0 failing, 0 skipped')
     expect(code).toBe(0)
   })
@@ -40,12 +40,12 @@ describe('rdn-conformance', () => {
       'examples/randsum-roller/adapter.ts'
     )
     const report = out.slice(out.indexOf('Conformance report:'))
-    expect(report).toStartWith('Conformance report: RDN 0.11.0 Level 2 (VTT Baseline)')
+    expect(report).toStartWith('Conformance report: RDN 0.12.0 Level 2 (VTT Baseline)')
     expect(report).toMatch(/2 VTT Baseline\s+required/)
     expect(report).toMatch(/3 Extended\s+beyond/)
     expect(report).toContain('state them in your conformance claim')
-    expect(report).toContain('RDN 0.11.0 Level 2 (VTT Baseline) conformant.')
-    expect(report).toContain('badges/v0.11.0/level-2.svg')
+    expect(report).toContain('RDN 0.12.0 Level 2 (VTT Baseline) conformant.')
+    expect(report).toContain('badges/v0.12.0/level-2.svg')
     expect(out).toContain('claims at Level 2')
     expect(code).toBe(0)
   })
@@ -61,6 +61,38 @@ describe('rdn-conformance', () => {
       'examples/randsum-roller/adapter.ts'
     )
     expect(alone.out).toContain('RDN 0.10.0 conformance')
+  })
+
+  test('--records checks each roll record and claims the Records profile', () => {
+    const { code, out } = run(
+      '--records',
+      '--require-claims',
+      '--',
+      'bun',
+      'examples/randsum-roller/adapter.ts'
+    )
+    expect(out).toContain('RDN 0.12.0 Level 4 (Full) conformant, with Records.')
+    expect(out).toMatch(/Records profile +pass/)
+    expect(out).not.toContain('Not checked')
+    expect(code).toBe(0)
+  })
+
+  test('--records fails an adapter that gives no records', () => {
+    const { code, out } = run(
+      '--records',
+      '--no-claims',
+      '--',
+      'python3',
+      'examples/skeleton/adapter.py'
+    )
+    expect(out).toContain('Not RDN 0.12.0 Level 1 (Core) conformant, with Records:')
+    expect(out).toContain('Records: 30 records do not match')
+    expect(code).toBe(1)
+  })
+
+  test('--records with a vectors file that has no records is a usage error', () => {
+    const { code } = run('--records', '--vectors', 'vectors/v0.11.0.json', '--', 'true')
+    expect(code).toBe(2)
   })
 
   test('--no-claims runs the vectors alone', () => {
@@ -82,10 +114,10 @@ describe('rdn-conformance', () => {
   test('--json prints the report', () => {
     const { code, out } = run('--json', '--', 'bun', 'examples/randsum-roller/adapter.ts')
     expect(JSON.parse(out)).toMatchObject({
-      specVersion: '0.11.0',
+      specVersion: '0.12.0',
       highestLevel: 4,
       claims: { passed: true, level: 4 },
-      summary: { level: 4, conformant: true, claim: 'RDN 0.11.0 Level 4 (Full) conformant' }
+      summary: { level: 4, conformant: true, claim: 'RDN 0.12.0 Level 4 (Full) conformant' }
     })
     expect(code).toBe(0)
   })
@@ -160,7 +192,7 @@ describe('rdn-conformance (compiled binary)', () => {
       [binary, '--level', '4', '--', 'bun', 'examples/randsum-roller/adapter.ts'],
       { cwd: root }
     )
-    expect(new TextDecoder().decode(proc.stdout)).toContain('RDN 0.11.0 Level 4 (Full) conformant.')
+    expect(new TextDecoder().decode(proc.stdout)).toContain('RDN 0.12.0 Level 4 (Full) conformant.')
     expect(proc.exitCode).toBe(0)
   })
 })

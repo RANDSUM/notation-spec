@@ -164,6 +164,9 @@
               },
               "total": {
                 "type": "number"
+              },
+              "record": {
+                "$ref": "https://notation.randsum.dev/conformance/conformance.schema.json#/$defs/record"
               }
             }
           }
@@ -189,6 +192,10 @@
           "description": "Values drawn from the random source; checked when the adapter reports draws.",
           "type": "integer",
           "minimum": 0
+        },
+        "expectRecord": {
+          "description": "The roll record of the Records profile (spec Section 10.9.1). A test with one, or with a record in expectResults, runs only when the Records profile is checked.",
+          "$ref": "https://notation.randsum.dev/conformance/conformance.schema.json#/$defs/record"
         },
         "note": {
           "type": "string"

@@ -8,12 +8,19 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { evaluate } from '../examples/randsum-roller/evaluate'
-import { claimOutcomes, judgeTest, requestsFor, requiredAt, runClaims } from '../src/claims'
+import {
+  claimOutcomes,
+  isRecordsTest,
+  judgeTest,
+  requestsFor,
+  requiredAt,
+  runClaims
+} from '../src/claims'
 import { levelOf, testLevel } from '../scripts/lex'
 import type { ClaimTest, ClaimsFile } from '../src/types'
 import schema from '../schema/claims.schema.json'
 import { extractClaims } from '../scripts/claims-extract'
-import file from '../claims/v0.11.0.json'
+import file from '../claims/v0.12.0.json'
 
 const CLAIMS = file as ClaimsFile
 const SYNC = 'bun scripts/claims-sync.ts'
@@ -21,7 +28,7 @@ const sectionOfId = (id: string): string => id.slice(0, id.lastIndexOf('#'))
 const ids = new Set(CLAIMS.claims.map(c => c.id))
 const cited = new Set(CLAIMS.tests.flatMap(t => t.claims))
 
-describe('claims/v0.11.0.json lists every claim of the spec', () => {
+describe('claims/v0.12.0.json lists every claim of the spec', () => {
   test('the claims are the spec text, in order', () => {
     const spec = readFileSync(join(import.meta.dir, '..', CLAIMS.spec), 'utf8')
     const fromSpec = extractClaims(spec).map(c => `${c.section}  ${c.text}`)
@@ -120,7 +127,7 @@ describe('claim tests are well formed', () => {
 // protocol any other implementation uses.
 describe('@randsum/roller passes every claim test through the reference adapter', () => {
   test('every claim test passes, and every tested claim', async () => {
-    const report = await runClaims(CLAIMS, evaluate)
+    const report = await runClaims(CLAIMS, evaluate, 4, { records: true })
     const failing = report.tests
       .filter(t => t.status !== 'pass')
       .map(t => `#${t.id} ${t.notation}: ${t.reason ?? t.status}`)
@@ -180,6 +187,65 @@ describe('requestsFor', () => {
       [1, 2, 3, 4],
       [1, 2, 3, 4]
     ])
+  })
+})
+
+describe('Records profile tests (spec Section 10.9.1)', () => {
+  const recordTest = rollTest({
+    notation: '1d6!',
+    rolls: [6, 2],
+    expectPool: [6, 2],
+    expectTotal: 8,
+    expectRecord: {
+      expression: { kind: 'dice', pool: 0, value: 8 },
+      pools: [
+        {
+          steps: [
+            { pool: [6], origins: [null] },
+            { modifier: 'Explode', pool: [6, 2], origins: [0, null] }
+          ]
+        }
+      ]
+    }
+  })
+  const record = recordTest.expectRecord
+
+  test('a record is compared on the members the spec defines, and others are ignored', () => {
+    expect(isRecordsTest(recordTest)).toBe(true)
+    expect(isRecordsTest(rollTest())).toBe(false)
+    const extra = JSON.parse(JSON.stringify(record))
+    extra.notes = 'ignored'
+    extra.expression.notation = '1d6!'
+    expect(judgeTest(recordTest, [{ pool: [6, 2], total: 8, record: extra }]).status).toBe('pass')
+  })
+
+  test('a record that differs fails, naming where', () => {
+    const wrong = JSON.parse(JSON.stringify(record))
+    wrong.pools[0].steps[1].origins = [0, 1]
+    const outcome = judgeTest(recordTest, [{ pool: [6, 2], total: 8, record: wrong }])
+    expect(outcome.status).toBe('fail')
+    expect(outcome.reason).toContain('pools[0].steps[1].origins')
+    expect(judgeTest(recordTest, [{ pool: [6, 2], total: 8 }]).reason).toContain(
+      'expected a record'
+    )
+  })
+
+  test('without --records, a Records test is beyond the run and does not fail it', async () => {
+    const file = { ...CLAIMS, tests: [recordTest] }
+    const report = await runClaims(file, () => ({ pool: [6, 2], total: 8 }))
+    expect(report.tests[0]).toMatchObject({ status: 'skip', unchecked: true })
+    expect(report.passed).toBe(true)
+    const checked = await runClaims(file, () => ({ pool: [6, 2], total: 8 }), 4, { records: true })
+    expect(checked.tests[0]?.status).toBe('fail')
+    expect(checked.passed).toBe(false)
+    expect(report.claims.find(c => c.id === '6.5.6#1')?.status).toBe('unchecked')
+  })
+
+  test('a claim cited by a checked test as well passes on that test alone', async () => {
+    const file = { ...CLAIMS, tests: [recordTest, { ...rollTest(), id: 10002 }] }
+    const report = await runClaims(file, () => ({ pool: [6, 4, 6, 2, 3], total: 21 }))
+    expect(report.claims.find(c => c.id === '6.5.6#1')?.status).toBe('pass')
+    expect(report.passed).toBe(true)
   })
 })
 

@@ -1,7 +1,57 @@
-/** One evaluation of a repeated notation: its pool and its total. */
+/** One evaluation of a repeated notation: its pool and its total, and its roll record. */
 export interface ExpectedResult {
   readonly pool: readonly number[]
   readonly total: number
+  /** The evaluation's roll record, for the Records profile (Section 10.9). */
+  readonly record?: RollRecordJson
+}
+
+/**
+ * One step over a pool (Section 10.9): the pool after it, where each of its dice was
+ * before it, and the total where the step sets one. The first step, the dice as
+ * rolled (or a pool group's member values), names no modifier.
+ */
+export interface RecordStep {
+  /** The modifier, by its name in Appendix C; absent on the first step. */
+  readonly modifier?: string
+  readonly pool: readonly (number | string)[]
+  /** For each die in `pool`, its index in the step before, or null for a new die. */
+  readonly origins: readonly (number | null)[]
+  /** The total the step leaves, on a step that sets the total (Section 10.9). */
+  readonly total?: number
+}
+
+/** A node of a roll record's expression tree, with the value it produced (Section 10.9). */
+export type RecordNode =
+  | { readonly kind: 'dice'; readonly pool: number; readonly value: number | null }
+  | { readonly kind: 'number'; readonly value: number | null }
+  | { readonly kind: 'negate'; readonly operand: RecordNode; readonly value: number | null }
+  | { readonly kind: 'parenthesis'; readonly operand: RecordNode; readonly value: number | null }
+  | {
+      readonly kind: 'operation'
+      readonly operator: '+' | '-' | '*' | '//' | '%'
+      readonly left: RecordNode
+      readonly right: RecordNode
+      readonly value: number | null
+    }
+  | {
+      readonly kind: 'multiplyTotal'
+      readonly factor: number
+      readonly operand: RecordNode
+      readonly value: number | null
+    }
+  | {
+      readonly kind: 'group'
+      readonly members: readonly RecordNode[]
+      readonly steps: readonly RecordStep[]
+      readonly value: number | null
+    }
+
+/** The roll record of the Records profile (Section 10.9): the expression, and each die expression's steps. */
+export interface RollRecordJson {
+  readonly expression: RecordNode
+  /** One entry per die expression, in written order; a `dice` node's `pool` indexes it. */
+  readonly pools: readonly { readonly steps: readonly RecordStep[] }[]
 }
 
 /**
@@ -34,6 +84,8 @@ export interface ConformanceVector {
    * the pool and total of each evaluation, in order (Section 6.8.3).
    */
   readonly expectedResults?: readonly ExpectedResult[]
+  /** The roll record, for the Records profile (Section 10.9). On seeded result vectors. */
+  readonly expectedRecord?: RollRecordJson
   /** Values consumed by rerolls, after `seedRolls`. */
   readonly rerollRolls?: readonly number[]
   /** Values consumed by explosions, after `rerollRolls`. */
@@ -153,6 +205,8 @@ export interface ClaimTest {
    * when the adapter reports `draws`; otherwise the test is skipped, not failed.
    */
   readonly expectDraws?: number
+  /** The roll record (Section 10.9.1); a test with one belongs to the Records profile. */
+  readonly expectRecord?: RollRecordJson
   readonly note?: string
 }
 

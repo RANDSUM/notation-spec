@@ -1,9 +1,17 @@
 import { describe, expect, test } from 'bun:test'
 import { evaluate } from '../examples/randsum-roller/evaluate'
 import { LEVELS } from '../src/levels'
-import { badgeMarkdown, formatReport, judge, requestFor, runConformance } from '../src/runner'
+import { recordsProfile } from '../src/report'
+import {
+  badgeMarkdown,
+  formatReport,
+  hasRecords,
+  judge,
+  requestFor,
+  runConformance
+} from '../src/runner'
 import type { ConformanceFile, ConformanceVector } from '../src/types'
-import file from '../vectors/v0.11.0.json'
+import file from '../vectors/v0.12.0.json'
 
 const CONFORMANCE_FILE = file as ConformanceFile
 const vector = (id: number): ConformanceVector => {
@@ -28,6 +36,107 @@ describe('@randsum/roller through the reference adapter', () => {
     const report = await runConformance(CONFORMANCE_FILE, evaluate)
     expect(report.levels.map(l => l.failing)).toEqual([[], [], [], []])
     expect(report.highestLevel).toBe(4)
+    expect(report.records).toBeUndefined()
+  })
+
+  test('reaches Level 4 (Full) with Records (Section 10.9.1)', async () => {
+    const report = await runConformance(CONFORMANCE_FILE, evaluate, { records: true })
+    expect(report.highestLevel).toBe(4)
+    expect(report.records?.failing).toEqual([])
+    expect(report.records?.passed).toBe(true)
+    expect(formatReport(report)).toMatch(/Records profile +pass +130 records/)
+  })
+})
+
+describe('the Records profile (Section 10.9.1)', () => {
+  const withRecord = vector(55)
+  const answer = () => evaluate(requestFor(withRecord))
+
+  test('a record is checked only when asked for', () => {
+    const { record: _, ...bare } = answer()
+    expect(judge(withRecord, bare).passed).toBe(true)
+    expect(judge(withRecord, bare).record).toBeUndefined()
+    expect(judge(withRecord, bare, { records: true }).record).toEqual({
+      passed: false,
+      reason: 'expected a record, got none'
+    })
+    expect(judge(withRecord, answer(), { records: true }).record).toEqual({ passed: true })
+  })
+
+  test('a wrong step fails the record, not the vector', () => {
+    const response = JSON.parse(JSON.stringify(answer()))
+    response.record.pools[0].steps[2].modifier = 'Reroll Once'
+    const outcome = judge(withRecord, response, { records: true })
+    expect(outcome.passed).toBe(true)
+    expect(outcome.record?.reason).toContain('pools[0].steps[2].modifier')
+  })
+
+  test('a malformed results list fails the record, and does not throw', () => {
+    const repeat = vector(106)
+    const outcome = judge(repeat, { results: [null] } as never, { records: true })
+    expect(outcome.passed).toBe(false)
+    expect(outcome.record?.passed).toBe(false)
+    expect(judge(repeat, { results: {} } as never, { records: true }).record?.passed).toBe(false)
+  })
+
+  test('an evaluation with no expected record leaves the others in place', () => {
+    const repeat = vector(106)
+    const [first, second] = repeat.expectedResults ?? []
+    const gap = {
+      ...repeat,
+      expectedResults: [{ pool: first?.pool ?? [], total: first?.total ?? 0 }, second]
+    } as ConformanceVector
+    const response = evaluate(requestFor(repeat))
+    expect(judge(gap, response, { records: true }).record).toEqual({ passed: true })
+  })
+
+  test('hasRecords tells a file with records from one without', () => {
+    expect(hasRecords(CONFORMANCE_FILE)).toBe(true)
+    const bare = {
+      ...CONFORMANCE_FILE,
+      vectors: CONFORMANCE_FILE.vectors.map(({ expectedRecord: _, expectedResults, ...v }) => ({
+        ...v,
+        ...(expectedResults === undefined
+          ? {}
+          : { expectedResults: expectedResults.map(({ record: __, ...r }) => r) })
+      }))
+    }
+    expect(hasRecords(bare)).toBe(false)
+  })
+
+  test('a record from a roll that did not replay the vector cannot pass', () => {
+    const outcome = judge(withRecord, { ...answer(), seeded: false }, { records: true })
+    expect(outcome.record?.passed).toBe(false)
+  })
+
+  test('each evaluation of a repeat is held to its own record', () => {
+    const repeat = vector(106)
+    const response = JSON.parse(JSON.stringify(evaluate(requestFor(repeat))))
+    expect(judge(repeat, response, { records: true }).record?.passed).toBe(true)
+    response.results[1].record.pools[0].steps[1].origins = [0, 1, 2]
+    expect(judge(repeat, response, { records: true }).record?.reason).toMatch(/^result 2: /)
+  })
+
+  test('the profile is claimed only with a level, and fails when a record of that level fails', async () => {
+    const report = await runConformance(
+      CONFORMANCE_FILE,
+      request => {
+        const { record, ...response } = evaluate(request)
+        return request.id === 55 ? response : { ...response, ...(record ? { record } : {}) }
+      },
+      { records: true }
+    )
+    expect(report.highestLevel).toBe(4)
+    expect(report.records?.failing).toEqual([55])
+    // Vector 55 is a Level 2 vector, so the profile still holds at Level 1
+    expect(vector(55).conformanceLevel).toBe(2)
+    expect(report.records?.level).toBe(1)
+    expect(formatReport(report)).toMatch(/Records profile +FAIL +1 of 130 failing/)
+    expect(recordsProfile(file as ConformanceFile, report, undefined, 1, true).problems).toEqual([])
+    expect(recordsProfile(file as ConformanceFile, report, undefined, 2, true).problems).toEqual([
+      '1 records do not match: #55'
+    ])
+    expect(formatReport(report)).toContain('#55 4d6!R{1}: expected a record, got none')
   })
 })
 

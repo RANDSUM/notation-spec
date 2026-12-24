@@ -1,5 +1,11 @@
 # @randsum/notation-spec
 
+## 0.7.0
+
+### Minor Changes
+
+- RDN 0.12.0 adds conformance profiles, claimed beside a level, and the first of them, Records (Section 10.9.1): with each result an implementation gives a roll record, the roll's expression tree with every node's value, and for each die expression the dice as rolled and one step per modifier, with the pool after it, where each die was before it, and the total where the step sets one. A claim reads "RDN 0.12.0 Level 2 (VTT Baseline) conformant, with Records". The 130 vectors the reference implementation replays gain `expectedRecord` (a repeat's `expectedResults` a `record` each), described by the vectors schema; 29 new claim tests (20071 to 20099) carry `expectRecord`. `rdn-conformance --records` checks them and prints the profile with the level; without it, records are not checked and claim tests of the profile are reported as not checked, so adapters written for 0.11.0 pass as before. No notation changes meaning, and no expected pool, total or error changes. `judge`, `runConformance` and `runClaims` take an options argument (`{ records: true }`), and `recordDifference` compares two records. 0.11.0 stays published.
+
 ## 0.6.0
 
 ### Minor Changes
