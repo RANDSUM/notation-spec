@@ -13,6 +13,22 @@ export interface LayerSummary {
   readonly tests: { readonly total: number; readonly passed: number; readonly rejected: number }
 }
 
+/**
+ * One conformance profile's run: an add-on, such as roll records or
+ * descriptions, that an implementation claims on top of any level. The runner
+ * that checks a profile fills this in; `summarize` folds it into the verdict.
+ */
+export interface ProfileResult {
+  /** The profile's name as a claim names it, such as `Records`. */
+  readonly name: string
+  /** True when the implementation claims the profile; its failures then fail the claim. */
+  readonly claimed: boolean
+  readonly vectors: { readonly total: number; readonly passed: number }
+  readonly tests: { readonly total: number; readonly passed: number }
+  /** Why the profile does not hold, one line each; empty when it does. */
+  readonly problems: readonly string[]
+}
+
 /** The run's verdict for the level an implementation claims (Section 10.6). */
 export interface ConformanceSummary {
   readonly specVersion: string
@@ -23,6 +39,8 @@ export interface ConformanceSummary {
   readonly conformant: boolean
   /** The highest level the vectors alone reach. */
   readonly highestLevel: number
+  /** The profiles the spec version defines, claimed or not. */
+  readonly profiles: readonly ProfileResult[]
   /** One entry per level, from Level 1, counting the vectors and tests that expect a result. */
   readonly layers: readonly LayerSummary[]
   /** Error vectors and claim tests that expect a rejection: required at every level. */
@@ -48,7 +66,8 @@ export function summarize(
   report: ConformanceReport,
   claimsFile: ClaimsFile | undefined,
   claims: ClaimsReport | undefined,
-  level: number
+  level: number,
+  profiles: readonly ProfileResult[] = []
 ): ConformanceSummary {
   const levelInfo = LEVELS[level - 1]
   if (levelInfo === undefined) throw new RangeError(`There is no conformance level ${level}`)
@@ -102,17 +121,24 @@ export function summarize(
       : [
           `${vectorLevel.wrongAbove.length} vectors above Level ${level} give a wrong result instead of an error: ${idList(vectorLevel.wrongAbove)}`
         ]),
-    ...(claims === undefined ? [] : claimProblems(claims))
+    ...(claims === undefined ? [] : claimProblems(claims)),
+    ...profiles.filter(p => p.claimed).flatMap(p => p.problems.map(why => `${p.name}: ${why}`))
   ]
   const conformant = problems.length === 0
+  const claimed = profiles.filter(p => p.claimed).map(p => p.name)
+  const withProfiles =
+    claimed.length === 0
+      ? ''
+      : `, with ${claimed.length === 1 ? claimed[0] : `${claimed.slice(0, -1).join(', ')} and ${claimed.at(-1)}`}`
   const name = `RDN ${report.specVersion} Level ${level} (${levelInfo.name})`
   return {
     specVersion: report.specVersion,
     level,
     name: levelInfo.name,
-    claim: `${name} conformant`,
+    claim: `${name} conformant${withProfiles}`,
     conformant,
     highestLevel: report.highestLevel,
+    profiles,
     layers,
     errors,
     problems,
@@ -170,7 +196,7 @@ export function formatSummary(summary: ConformanceSummary): string {
     return `${c.passed}/${c.total}${rejected}`.padEnd(22)
   }
   const lines = [
-    `Conformance report: ${summary.claim.replace(/ conformant$/, '')}`,
+    `Conformance report: ${summary.claim.replace(' conformant', '')}`,
     '',
     `  ${'Level'.padEnd(24)}${'Status'.padEnd(10)}${'Vectors'.padEnd(22)}Claim tests`,
     ...summary.layers.map(layer =>
@@ -187,6 +213,25 @@ export function formatSummary(summary: ConformanceSummary): string {
     '  Errors (notation that MUST be rejected) are required at every level. Above',
     '  the claimed level a rejection is allowed; a wrong result is not (Section 10.6).'
   ]
+  lines.push('')
+  if (summary.profiles.length === 0) {
+    lines.push(`  Profiles: RDN ${summary.specVersion} defines none.`)
+  } else {
+    lines.push(
+      `  ${'Profile'.padEnd(24)}${'Status'.padEnd(10)}${'Vectors'.padEnd(22)}Claim tests`,
+      ...summary.profiles.map(p =>
+        [
+          '  ',
+          p.name.padEnd(24),
+          (p.claimed ? 'claimed' : 'optional').padEnd(10),
+          ratio({ ...p.vectors, rejected: 0 }),
+          ratio({ ...p.tests, rejected: 0 }).trimEnd()
+        ].join('')
+      ),
+      '',
+      '  A profile adds to any level; claim it beside the level once its row passes.'
+    )
+  }
   if (summary.declarations.length > 0) {
     lines.push(
       '',

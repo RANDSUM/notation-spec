@@ -41,5 +41,5 @@ export {
   runConformance,
   score
 } from './runner'
-export type { ConformanceSummary, LayerSummary } from './report'
+export type { ConformanceSummary, LayerSummary, ProfileResult } from './report'
 export { formatSummary, summarize } from './report'

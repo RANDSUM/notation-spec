@@ -54,7 +54,9 @@ Conformance comes in four levels, each a superset of the one before (spec Sectio
      [![RDN 0.11.0 Level 2: VTT Baseline](https://notation.randsum.dev/badges/v0.11.0/level-2.svg)](https://notation.randsum.dev/v/0.11.0/#10-conformance-levels)
    ```
 
-   Each row is one layer of the spec: the result vectors and claim tests whose notation uses a feature of that level (Table 10.1), and last the notation every level must reject. When the claim does not hold, the report lists why in place of the badge: required vectors or claim tests that fail, and any vector or test above the level that gave a wrong result rather than an error, since a feature you support beyond your level must behave as specified.
+   Below the levels the report lists the spec version's conformance profiles, such as roll records and descriptions: add-ons claimed on top of any level, each with its own vectors and claim tests. A claimed profile that fails fails the claim; one you pass joins it, as in "RDN 0.12.0 Level 2 (VTT Baseline) conformant, with Records". RDN 0.11.0 defines no profiles.
+
+   Each row of the level table is one layer of the spec: the result vectors and claim tests whose notation uses a feature of that level (Table 10.1), and last the notation every level must reject. When the claim does not hold, the report lists why in place of the badge: required vectors or claim tests that fail, and any vector or test above the level that gave a wrong result rather than an error, since a feature you support beyond your level must behave as specified.
 
    No Node.js? Each [release](https://github.com/RANDSUM/notation-spec/releases) carries a standalone `rdn-conformance` binary for Linux and macOS (x64 and arm64) and Windows (x64), with the vectors built in:
 
