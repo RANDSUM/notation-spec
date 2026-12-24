@@ -116,6 +116,10 @@
         "kind": {
           "enum": ["roll", "reject", "accept", "same"]
         },
+        "conformanceLevel": {
+          "description": "The lowest conformance level (Section 10) that requires the test: the highest level of any feature its notations use. A reject test, and a same test with expectRejected, is required at every level, as error vectors are, and its level names the feature it exercises. Absent: required at every level.",
+          "enum": [1, 2, 3, 4]
+        },
         "notation": {
           "type": "string",
           "minLength": 1

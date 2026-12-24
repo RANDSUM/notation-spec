@@ -123,6 +123,13 @@ export interface ClaimTest {
   /** The ids of the claims this test checks. */
   readonly claims: readonly string[]
   readonly kind: 'roll' | 'reject' | 'accept' | 'same'
+  /**
+   * The lowest conformance level that requires the test: the highest level
+   * (Table 10.1) of any feature its notations use. A `reject` test, and a `same`
+   * test with `expectRejected`, is required at every level, as error vectors are;
+   * its level names the feature it exercises. Absent: required at every level.
+   */
+  readonly conformanceLevel?: number
   readonly notation?: string
   readonly notations?: readonly string[]
   /** The die values in the order they are drawn: the initial pool, then every die a modifier rolls. */

@@ -29,21 +29,32 @@ Conformance comes in four levels, each a superset of the one before (spec Sectio
    npx @randsum/notation-spec --level 2 -- python3 adapter.py
    ```
 
-3. The runner prints each level's result, the failing vectors and why, and the badge for the highest level reached:
+3. The runner prints each level's vector results, then the claim tests, and ends with a report for the level you claim with `--level` (without it, the highest level the vectors reach):
 
    ```
-   RDN 0.11.0 conformance: 180/180 vectors pass
+   Conformance report: RDN 0.11.0 Level 2 (VTT Baseline)
 
-     Level 1 (Core)           pass   51 vectors
-     Level 2 (VTT Baseline)   pass   72 vectors
-     Level 3 (Extended)       pass  104 vectors
-     Level 4 (Full)           pass  136 vectors
+     Level                   Status    Vectors               Claim tests
+     1 Core                  required  30/30                 171/171
+     2 VTT Baseline          required  23/23                 146/146
+     3 Extended              beyond    0/42 (42 rejected)    0/263 (263 rejected)
+     4 Full                  beyond    0/38 (38 rejected)    0/256 (256 rejected)
+     Errors                  required  47/47                 377/377
 
-   RDN 0.11.0 Level 4 (Full) conformant.
+     Errors (notation that MUST be rejected) are required at every level. Above
+     the claimed level a rejection is allowed; a wrong result is not (Section 10.6).
+
+     20 claims no test can check; state them in your conformance claim:
+       4.1#6    A standard die produces values uniformly distributed over the integers 1 to S inclusive.
+       ...
+
+   RDN 0.11.0 Level 2 (VTT Baseline) conformant.
 
    Badge:
-     [![RDN 0.11.0 Level 4: Full](https://notation.randsum.dev/badges/v0.11.0/level-4.svg)](https://notation.randsum.dev/#10-conformance-levels)
+     [![RDN 0.11.0 Level 2: VTT Baseline](https://notation.randsum.dev/badges/v0.11.0/level-2.svg)](https://notation.randsum.dev/v/0.11.0/#10-conformance-levels)
    ```
+
+   Each row is one layer of the spec: the result vectors and claim tests whose notation uses a feature of that level (Table 10.1), and last the notation every level must reject. When the claim does not hold, the report lists why in place of the badge: required vectors or claim tests that fail, and any vector or test above the level that gave a wrong result rather than an error, since a feature you support beyond your level must behave as specified.
 
    No Node.js? Each [release](https://github.com/RANDSUM/notation-spec/releases) carries a standalone `rdn-conformance` binary for Linux and macOS (x64 and arm64) and Windows (x64), with the vectors built in:
 
@@ -51,16 +62,16 @@ Conformance comes in four levels, each a superset of the one before (spec Sectio
    ./rdn-conformance-linux-x64 --level 2 -- python3 adapter.py
    ```
 
-   It exits 0 when the `--level` you asked for (default 1) is reached, so it can gate CI.
+   It exits 0 when the vectors reach the `--level` you asked for (default 1), and with `--require-claims` when every claim test that level requires passes too, so it can gate CI.
 
 | Option | Meaning |
 | --- | --- |
-| `--level <1-4>` | Exit non-zero unless this level is reached (default 1) |
+| `--level <1-4>` | The level you claim: exit non-zero unless the vectors reach it (default 1), and run the claim tests for it (default: the highest level reached) |
 | `--vectors <file>` | A vectors file other than the bundled latest |
 | `--claims <file>` | A claims file other than the bundled latest |
 | `--no-claims` | Run the vectors alone |
-| `--require-claims` | Also exit non-zero unless every claim test passes |
-| `--json` | Print the full report as JSON |
+| `--require-claims` | Also exit non-zero unless every claim test the level requires passes, and none above it gives a wrong result |
+| `--json` | Print the full report as JSON, with the final report under `summary` |
 | `--timeout <ms>` | How long to wait for each answer (default 5000) |
 
 You don't have to use the runner: the vectors file stands alone, and spec Section 11.3 says how to use it with your own test framework.
@@ -116,21 +127,26 @@ Each test cites the claims it checks and is one of four kinds:
 | `accept` | Rolled at random, the notation gives a result that meets each expectation the test has |
 | `same` | Every notation in `notations`, on the same `rolls`, gives the same answer, or all are rejected |
 
-A roll value is the face shown; on a Custom Faces die (`d{...}`) it is the face's 1-based position in the list, and an entry may be a `[value, sides]` pair where the notation's dice differ in size. The runner prints each claim as passing, failing, skipped, for the implementation to declare, or about the document. To run the tests in your own test framework instead, read the file and apply the same rules; tests have ids from 10001, so they never share an id with a vector.
+A roll value is the face shown; on a Custom Faces die (`d{...}`) it is the face's 1-based position in the list, and an entry may be a `[value, sides]` pair where the notation's dice differ in size.
+
+Each test has a `conformanceLevel`: the highest level, in Table 10.1, of any feature its notations use (the lexicon's `level` for each token, so `4d6!!` is Level 3). A claimed level requires the tests at or below it. `reject` tests, and `same` tests with `expectRejected`, are required at every level, as error vectors are. Above the claimed level, a test whose notation you reject is reported as unsupported; one you answer wrongly still fails. The runner prints each claim as passing, failing, skipped, above the claimed level, for the implementation to declare, or about the document. To run the tests in your own test framework instead, read the file and apply the same rules; tests have ids from 10001, so they never share an id with a vector.
 
 The runner also has a library API for implementations in JavaScript, which skips the process:
 
 ```ts
-import { formatReport, runConformance } from '@randsum/notation-spec'
+import { formatSummary, runClaims, runConformance, summarize } from '@randsum/notation-spec'
 import vectors from '@randsum/notation-spec/vectors/v0.11.0.json' with { type: 'json' }
+import claims from '@randsum/notation-spec/claims/v0.11.0.json' with { type: 'json' }
 
-const report = await runConformance(vectors, request => myAdapter(request))
-console.log(formatReport(report))
+const evaluate = request => myAdapter(request)
+const report = await runConformance(vectors, evaluate)
+const claimReport = await runClaims(claims, evaluate, 2) // the level you claim
+console.log(formatSummary(summarize(vectors, report, claims, claimReport, 2)))
 ```
 
 ## Claiming a level
 
-Once a level passes, say so in the form "RDN 0.11.0 Level N (Name) conformant" and show that level's badge, linked to the spec. Every badge, with Markdown and HTML to paste, is at https://notation.randsum.dev/conformance/.
+Once the runner's report for your level says it holds, say so in the form "RDN 0.11.0 Level N (Name) conformant" and show that level's badge, linked to the spec. Every badge, with Markdown and HTML to paste, is at https://notation.randsum.dev/conformance/.
 
 ## Versions and changes
 

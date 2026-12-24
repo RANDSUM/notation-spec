@@ -54,6 +54,8 @@ export interface VectorOutcome {
   readonly passed: boolean
   /** True when the vector passed on the `unseeded` checks, not an exact replay. */
   readonly unseeded?: boolean
+  /** True when a vector that expects a result failed because the notation was rejected. */
+  readonly rejected?: boolean
   readonly reason?: string
 }
 
@@ -62,6 +64,11 @@ export interface LevelOutcome {
   readonly name: string
   readonly required: number
   readonly failing: readonly number[]
+  /**
+   * Vectors of a higher level that gave a wrong result rather than an error: a
+   * feature supported beyond a level MUST behave as specified (Section 10.6).
+   */
+  readonly wrongAbove: readonly number[]
   readonly passed: boolean
 }
 
@@ -180,11 +187,14 @@ export function judge(vector: ConformanceVector, response: AdapterResponse): Vec
   const reason = failure(vector, response)
   const unseeded =
     reason === undefined && response.seeded === false && vector.unseeded !== undefined
+  const rejected =
+    reason !== undefined && vector.expectedError !== true && typeof response.error === 'string'
   return {
     id: vector.id,
     notation: vector.notation,
     passed: reason === undefined,
     ...(unseeded ? { unseeded: true } : {}),
+    ...(rejected ? { rejected: true } : {}),
     ...(reason === undefined ? {} : { reason })
   }
 }
@@ -197,10 +207,20 @@ export function score(
   const failed = new Set(outcomes.filter(o => !o.passed).map(o => o.id))
   const ran = new Set(outcomes.map(o => o.id))
   const errorIds = file.conformanceLevels.errorCases
+  const levelOf = new Map(file.vectors.map(v => [v.id, v.conformanceLevel]))
+  const wrong = outcomes.filter(o => !o.passed && o.rejected !== true && !errorIds.includes(o.id))
   const levels = LEVELS.map(({ level, name }) => {
     const ids = [...idsForLevel(file.conformanceLevels, level), ...errorIds]
     const failing = ids.filter(id => failed.has(id) || !ran.has(id))
-    return { level, name, required: ids.length, failing, passed: failing.length === 0 }
+    const wrongAbove = wrong.filter(o => (levelOf.get(o.id) ?? 1) > level).map(o => o.id)
+    return {
+      level,
+      name,
+      required: ids.length,
+      failing,
+      wrongAbove,
+      passed: failing.length === 0 && wrongAbove.length === 0
+    }
   })
   const highestLevel = levels.reduce(
     (highest, l) => (l.passed && highest === l.level - 1 ? l.level : highest),
@@ -238,7 +258,8 @@ export function badgeMarkdown(specVersion: string, level: number): string {
   if (name === undefined) throw new RangeError(`There is no conformance level ${level}`)
   const src = `https://notation.randsum.dev/badges/v${specVersion}/level-${level}.svg`
   const alt = `RDN ${specVersion} Level ${level}: ${name}`
-  return `[![${alt}](${src})](https://notation.randsum.dev/#10-conformance-levels)`
+  // Linked to this version of the spec, as Section 10.7 asks.
+  return `[![${alt}](${src})](https://notation.randsum.dev/v/${specVersion}/#10-conformance-levels)`
 }
 
 /**
@@ -261,23 +282,19 @@ export function formatReport(report: ConformanceReport): string {
     '',
     ...report.levels.map(l => {
       const label = `Level ${l.level} (${l.name})`.padEnd(24)
-      return l.passed
-        ? `  ${label} pass   ${l.required} vectors`
-        : `  ${label} FAIL   ${l.failing.length} of ${l.required} failing`
+      if (l.passed) return `  ${label} pass   ${l.required} vectors`
+      return l.failing.length > 0
+        ? `  ${label} FAIL   ${l.failing.length} of ${l.required} failing`
+        : `  ${label} FAIL   ${l.wrongAbove.length} wrong results above this level`
     }),
     ''
   ]
   const top = LEVELS[report.highestLevel - 1]
-  if (top === undefined) {
-    lines.push('No level reached: Level 1 needs every Core vector and every error vector.')
-  } else {
-    lines.push(
-      `RDN ${report.specVersion} Level ${top.level} (${top.name}) conformant.`,
-      '',
-      'Badge:',
-      `  ${badgeMarkdown(report.specVersion, top.level)}`
-    )
-  }
+  lines.push(
+    top === undefined
+      ? 'No level reached: Level 1 needs every Core vector and every error vector.'
+      : `The vectors reach Level ${top.level} (${top.name}).`
+  )
   const failures = report.outcomes.filter(o => !o.passed)
   if (failures.length > 0) {
     lines.push('', 'Failing vectors:')

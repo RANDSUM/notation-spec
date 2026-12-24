@@ -8,7 +8,8 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { evaluate } from '../examples/randsum-roller/evaluate'
-import { claimOutcomes, judgeTest, requestsFor, runClaims } from '../src/claims'
+import { claimOutcomes, judgeTest, requestsFor, requiredAt, runClaims } from '../src/claims'
+import { levelOf, testLevel } from '../scripts/lex'
 import type { ClaimTest, ClaimsFile } from '../src/types'
 import schema from '../schema/claims.schema.json'
 import { extractClaims } from '../scripts/claims-extract'
@@ -271,6 +272,8 @@ describe('judgeTest', () => {
   })
 })
 
+const req = { level: 1, required: true }
+
 describe('claimOutcomes', () => {
   test('a claim fails with any failing test, and is skipped with none run', () => {
     const outcomes = claimOutcomes(
@@ -280,11 +283,78 @@ describe('claimOutcomes', () => {
         { id: 'a#3', text: 'c', check: 'document', reason: 'r' }
       ],
       [
-        { id: 10001, kind: 'roll', notation: 'x', claims: ['a#1'], status: 'pass' },
-        { id: 10002, kind: 'roll', notation: 'y', claims: ['a#1'], status: 'fail' }
+        { id: 10001, kind: 'roll', notation: 'x', claims: ['a#1'], ...req, status: 'pass' },
+        { id: 10002, kind: 'roll', notation: 'y', claims: ['a#1'], ...req, status: 'fail' }
       ]
     )
     expect(outcomes.map(o => o.status)).toEqual(['fail', 'skip', 'document'])
+  })
+
+  test('a claim whose every test is above the claimed level is beyond it, unless one fails', () => {
+    const above = { level: 3, required: false }
+    const claims = [{ id: 'a#1', text: 'a', check: 'test' as const }]
+    const status = (s: 'pass' | 'unsupported' | 'fail'): string | undefined =>
+      claimOutcomes(claims, [
+        { id: 10001, kind: 'roll', notation: 'x', claims: ['a#1'], ...above, status: s }
+      ])[0]?.status
+    expect(status('pass')).toBe('beyond')
+    expect(status('unsupported')).toBe('beyond')
+    expect(status('fail')).toBe('fail')
+  })
+})
+
+describe('claim tests are scoped by the claimed level (Section 10.6)', () => {
+  const roll: ClaimTest = {
+    id: 10001,
+    claims: ['a#1'],
+    kind: 'roll',
+    conformanceLevel: 3,
+    notation: '4d6!!',
+    rolls: [1, 2, 3, 4],
+    expectPool: [1, 2, 3, 4],
+    expectTotal: 10
+  }
+  const rejected = { error: 'unsupported' }
+  const wrong = { pool: [1], total: 1 }
+
+  test('below its level a rejection is unsupported, and a wrong result still fails', () => {
+    expect(judgeTest(roll, [rejected], 2)).toMatchObject({ status: 'unsupported', required: false })
+    expect(judgeTest(roll, [wrong], 2)).toMatchObject({ status: 'fail', required: false })
+    expect(judgeTest(roll, [{ pool: [1, 2, 3, 4], total: 10 }], 2).status).toBe('pass')
+  })
+
+  test('at or above its level a rejection fails', () => {
+    expect(judgeTest(roll, [rejected], 3)).toMatchObject({ status: 'fail', required: true })
+    expect(judgeTest(roll, [rejected]).status).toBe('fail')
+  })
+
+  test('reject tests, and same tests that expect rejection, are required at every level', () => {
+    expect(requiredAt({ ...roll, kind: 'reject', conformanceLevel: 4 }, 1)).toBe(true)
+    expect(
+      requiredAt({ ...roll, kind: 'same', expectRejected: true, conformanceLevel: 4 }, 1)
+    ).toBe(true)
+    const { conformanceLevel: _, ...unleveled } = roll
+    expect(requiredAt(unleveled, 1)).toBe(true)
+  })
+
+  test("every test's conformanceLevel is the highest level of the features its notations use", () => {
+    const wrongLevel = CLAIMS.tests
+      .filter(t => t.conformanceLevel !== testLevel(t))
+      .map(
+        t =>
+          `#${t.id} ${t.notation ?? t.notations?.join(' = ')}: ${t.conformanceLevel} not ${testLevel(t)}`
+      )
+    expect(wrongLevel, 'Set conformanceLevel from the lexicon (scripts/lex.ts testLevel)').toEqual(
+      []
+    )
+  })
+
+  test('every valid notation of a test that expects a result tokenizes with the lexicon', () => {
+    const unknown = CLAIMS.tests
+      .filter(t => t.kind !== 'reject' && t.expectRejected !== true)
+      .flatMap(t => t.notations ?? (t.notation === undefined ? [] : [t.notation]))
+      .filter(n => levelOf(n) === undefined)
+    expect(unknown).toEqual([])
   })
 })
 

@@ -261,98 +261,11 @@ describe('alternative spellings match Table 8.9', () => {
   })
 })
 
-// A lexer built from nothing but the lexicon: if every valid vector tokenizes,
-// the lexicon carries enough for another implementation to generate its own.
+// A lexer built from nothing but the lexicon (scripts/lex.ts): if every valid
+// vector tokenizes, the lexicon carries enough for another implementation to
+// generate its own.
 import vectorsFile from '../vectors/v0.11.0.json'
-
-interface Lexed {
-  readonly rule: string
-  readonly text: string
-}
-
-const PATTERNS = new Map(
-  Object.entries(lexicon.operands).map(([k, v]) => [k, new RegExp(`^(?:${v.pattern})`, 'iu')])
-)
-const AFTER_DIE = new Set(['modifier', 'alternative', 'directive', 'annotation'])
-
-/** The token at `at`: the longest match, the first listed on a tie. */
-function matchAt(
-  input: string,
-  at: number,
-  allowed: (t: Token) => boolean,
-  die: string
-): Lexed | undefined {
-  const rest = input.slice(at)
-  const lower = rest.toLowerCase()
-  const best = { len: 0, lexed: undefined as Lexed | undefined }
-  for (const t of TOKENS as readonly (Token & {
-    notBefore?: readonly string[]
-    rejectBefore?: readonly string[]
-    after?: readonly string[]
-    trailing?: boolean
-  })[]) {
-    if (!allowed(t)) continue
-    if (t.after !== undefined && !t.after.includes(die)) continue
-    for (const literal of t.literals) {
-      if (!lower.startsWith(literal.toLowerCase())) continue
-      const tail = lower.slice(literal.length)
-      if (t.notBefore?.some(n => tail.startsWith(n.toLowerCase()))) continue
-      const operand = PATTERNS.get(t.operand)?.exec(rest.slice(literal.length))?.[0] ?? undefined
-      if (operand === undefined) continue
-      const len = literal.length + operand.length
-      if (t.trailing === true && !/^(\s*x[1-9][0-9]*)*\s*$/i.test(rest.slice(len))) continue
-      // A committed literal with no operand before text it reads two ways (P3).
-      const blocked =
-        operand === '' && t.rejectBefore?.some(r => lower.slice(len).startsWith(r)) === true
-      if (len > best.len) {
-        best.len = len
-        best.lexed = blocked ? undefined : { rule: t.rule, text: rest.slice(0, len) }
-      }
-    }
-  }
-  return best.lexed
-}
-
-/** Tokens of `input`, or the index where no token matches. */
-function lex(input: string): readonly Lexed[] | number {
-  const out: Lexed[] = []
-  const state = { at: 0, expectOperand: true, die: '' }
-  while (state.at < input.length) {
-    if (lexicon.whitespace.includes(input[state.at] ?? '')) {
-      state.at += 1
-      continue
-    }
-    const rest = input.slice(state.at)
-    const quantity = state.expectOperand ? (/^[1-9][0-9]*/.exec(rest)?.[0] ?? '') : ''
-    const lexed = state.expectOperand
-      ? (matchAt(input, state.at + quantity.length, t => t.kind === 'die', '') ??
-        (/^[0-9]+/.exec(rest)
-          ? { rule: 'number', text: /^[0-9]+/.exec(rest)?.[0] ?? '' }
-          : undefined) ??
-        matchAt(input, state.at, t => t.kind === 'group' || t.rule === 'add-op', ''))
-      : matchAt(
-          input,
-          state.at,
-          t => AFTER_DIE.has(t.kind) || t.kind === 'operator' || t.kind === 'group',
-          state.die
-        )
-    if (lexed === undefined) return state.at
-    const text =
-      state.expectOperand && lexed.rule.endsWith('-die') ? quantity + lexed.text : lexed.text
-    out.push({ rule: lexed.rule, text })
-    state.at += text.length
-    const opensOperand =
-      lexed.rule === 'add-op' ||
-      lexed.rule === 'mul-op' ||
-      text === '(' ||
-      text === '{' ||
-      text === ','
-    state.expectOperand = opensOperand
-    if (lexed.rule.endsWith('-die')) state.die = lexed.rule
-    else if (opensOperand || lexed.rule === 'number') state.die = ''
-  }
-  return out
-}
+import { lex } from '../scripts/lex'
 
 describe('a lexer generated from the lexicon', () => {
   const valid = vectorsFile.vectors.filter(v => !('expectedError' in v))
