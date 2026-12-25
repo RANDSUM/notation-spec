@@ -69,10 +69,10 @@ describe('chi-squared tails', () => {
 })
 
 describe('a distribution test', () => {
-  test('rolls `samples` times at random, each with its own seed', () => {
+  test('rolls `samples` times from the unseeded random source', () => {
     expect(requestsFor(faces())).toEqual([
-      { id: 30001, notation: '10000d6', random: true, seed: 30001000 },
-      { id: 30001, notation: '10000d6', random: true, seed: 30001001 }
+      { id: 30001, notation: '10000d6', random: true },
+      { id: 30001, notation: '10000d6', random: true }
     ])
   })
 
@@ -256,6 +256,12 @@ describe('the claims file', () => {
       expect(t.expectFaces).toBeDefined()
     }
   )
+
+  test('asks for no more than 1000 dice at a time (Section 9.4)', () => {
+    for (const t of distribution) {
+      expect(Number(/^(\d+)/.exec(t.notation ?? '')?.[1] ?? '1')).toBeLessThanOrEqual(1000)
+    }
+  })
 
   test('a correct source fails a run of every distribution test about this rarely', () => {
     // Two tails per test, each SIGNIFICANCE

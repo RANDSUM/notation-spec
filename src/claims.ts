@@ -133,18 +133,21 @@ export function requestsFor(test: ClaimTest): readonly VectorRequest[] {
 /**
  * The requests of a `distribution` or `seeded` test, each rolled with the
  * implementation's own random source. With `seeds`, one per seed from 1 (and
- * seed 1 again last, on a `seeded` test); otherwise `samples` of them, each with
- * a seed of its own so that an implementation with the Seeded profile repeats
- * the run exactly.
+ * seed 1 again last, on a `seeded` test); otherwise `samples` of them with no
+ * seed, so that they check the source an unseeded roll uses.
  */
 function randomRequests(test: ClaimTest): readonly VectorRequest[] {
   const notation = test.notation ?? ''
-  const ask = (seed: number): VectorRequest => ({ id: test.id, notation, random: true, seed })
   if (test.seeds !== undefined) {
     const seeds = Array.from({ length: test.seeds }, (_, i) => i + 1)
-    return (test.kind === 'seeded' ? [...seeds, 1] : seeds).map(ask)
+    return (test.kind === 'seeded' ? [...seeds, 1] : seeds).map(
+      (seed): VectorRequest => ({ id: test.id, notation, random: true, seed })
+    )
   }
-  return Array.from({ length: test.samples ?? 1 }, (_, i) => ask(test.id * 1000 + i))
+  return Array.from(
+    { length: test.samples ?? 1 },
+    (): VectorRequest => ({ id: test.id, notation, random: true })
+  )
 }
 
 /** A test of the Seeded profile (Section 10.9.3): a `seeded` test, or a distribution test across seeds. */

@@ -201,7 +201,7 @@
           "type": "string"
         },
         "samples": {
-          "description": "On a distribution test: how many times to roll the notation, each with its own seed for repeatable runs (default 1).",
+          "description": "On a distribution test: how many times to roll the notation, with no seed (default 1).",
           "type": "integer",
           "minimum": 1
         },

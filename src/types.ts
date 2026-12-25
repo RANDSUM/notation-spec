@@ -176,7 +176,8 @@ export interface Claim {
  *   chi-squared test (Section 11.3.3).
  * - `seeded`: the notation, rolled with seeds 1 to `seeds` and then seed 1 again,
  *   gives the same result for seed 1 both times and a different result for each
- *   seed (Section 10.9.3).
+ *   seed (Section 10.9.3). Its notation has so many outcomes that independent
+ *   rolls of that many seeds repeat less than once in a billion runs.
  */
 export interface ClaimTest {
   /** Unique across the file, and never equal to a vector id (claim tests start at 10001). */
@@ -217,9 +218,8 @@ export interface ClaimTest {
   /** The roll record (Section 10.9.1); a test with one belongs to the Records profile. */
   readonly expectRecord?: RollRecordJson
   /**
-   * On a `distribution` test: how many times to roll the notation, each with its
-   * own seed for repeatable runs (default 1). The dice of every roll are tallied
-   * together, in order.
+   * On a `distribution` test: how many times to roll the notation, with no seed
+   * (default 1). The dice of every roll are tallied together, in order.
    */
   readonly samples?: number
   /**

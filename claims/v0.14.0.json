@@ -20129,8 +20129,8 @@
       "claims": ["4.1#3", "4.1#6"],
       "kind": "distribution",
       "conformanceLevel": 1,
-      "notation": "10000d6",
-      "samples": 2,
+      "notation": "1000d6",
+      "samples": 20,
       "tally": "faces",
       "expectFaces": [1, 2, 3, 4, 5, 6]
     },
@@ -20139,8 +20139,8 @@
       "claims": ["4.1#6"],
       "kind": "distribution",
       "conformanceLevel": 1,
-      "notation": "10000d20",
-      "samples": 2,
+      "notation": "1000d20",
+      "samples": 20,
       "tally": "faces",
       "expectFaces": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
     },
@@ -20149,8 +20149,8 @@
       "claims": ["4.1#6"],
       "kind": "distribution",
       "conformanceLevel": 1,
-      "notation": "10000d6",
-      "samples": 2,
+      "notation": "1000d6",
+      "samples": 20,
       "note": "Successive dice, two at a time: a die does not depend on the one before it.",
       "tally": "pairs",
       "expectFaces": [1, 2, 3, 4, 5, 6]
@@ -20160,8 +20160,8 @@
       "claims": ["4.5.1#2", "4.5.1#3"],
       "kind": "distribution",
       "conformanceLevel": 3,
-      "notation": "5000d%",
-      "samples": 2,
+      "notation": "1000d%",
+      "samples": 10,
       "tally": "faces",
       "expectFaces": [
         1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
@@ -20176,7 +20176,8 @@
       "claims": ["4.2#3", "4.2#6", "4.2#7"],
       "kind": "distribution",
       "conformanceLevel": 3,
-      "notation": "10000d{1,1,2}",
+      "notation": "1000d{1,1,2}",
+      "samples": 10,
       "expectWeights": [2, 1],
       "tally": "faces",
       "expectFaces": [1, 2]
@@ -20186,7 +20187,8 @@
       "claims": ["4.2#6"],
       "kind": "distribution",
       "conformanceLevel": 3,
-      "notation": "9000d{a,b,c}",
+      "notation": "1000d{a,b,c}",
+      "samples": 9,
       "tally": "faces",
       "expectFaces": ["a", "b", "c"]
     },
@@ -20195,7 +20197,8 @@
       "claims": ["4.5.2#2"],
       "kind": "distribution",
       "conformanceLevel": 3,
-      "notation": "9000dF",
+      "notation": "1000dF",
+      "samples": 9,
       "tally": "faces",
       "expectFaces": [-1, 0, 1]
     },
@@ -20204,7 +20207,8 @@
       "claims": ["4.5.2#3"],
       "kind": "distribution",
       "conformanceLevel": 3,
-      "notation": "10000dF.2",
+      "notation": "1000dF.2",
+      "samples": 10,
       "tally": "faces",
       "expectFaces": [-2, -1, 0, 1, 2]
     },
@@ -20213,7 +20217,8 @@
       "claims": ["4.5.3#2"],
       "kind": "distribution",
       "conformanceLevel": 4,
-      "notation": "6000z6",
+      "notation": "1000z6",
+      "samples": 6,
       "tally": "faces",
       "expectFaces": [0, 1, 2, 3, 4, 5]
     },
@@ -20222,7 +20227,8 @@
       "claims": ["4.5.4#2"],
       "kind": "distribution",
       "conformanceLevel": 4,
-      "notation": "6000dc",
+      "notation": "1000dc",
+      "samples": 6,
       "tally": "faces",
       "expectFaces": [0, 1]
     },
@@ -20231,8 +20237,8 @@
       "claims": ["4.4#3", "4.4#6", "4.4#7", "4.4#10"],
       "kind": "distribution",
       "conformanceLevel": 4,
-      "notation": "9999DD3",
-      "samples": 2,
+      "notation": "999DD3",
+      "samples": 20,
       "passSize": 3,
       "note": "Each pass of three draws is one of the six orderings of [1..3], each equally likely.",
       "tally": "passes",
@@ -20243,8 +20249,8 @@
       "claims": ["4.4#10"],
       "kind": "distribution",
       "conformanceLevel": 4,
-      "notation": "9996DD4",
-      "samples": 3,
+      "notation": "1000DD4",
+      "samples": 24,
       "passSize": 4,
       "note": "Each pass of four draws is one of the 24 orderings of [1..4], each equally likely.",
       "tally": "passes",
@@ -20255,7 +20261,8 @@
       "claims": ["6.5.2#4"],
       "kind": "distribution",
       "conformanceLevel": 2,
-      "notation": "10000d6R{1}",
+      "notation": "1000d6R{1}",
+      "samples": 10,
       "note": "A reroll draws uniformly from the faces, so the dice that stand are uniform over 2 to 6.",
       "tally": "faces",
       "expectFaces": [2, 3, 4, 5, 6]
@@ -20274,7 +20281,7 @@
       "claims": ["10.9.3#6"],
       "kind": "seeded",
       "conformanceLevel": 1,
-      "notation": "4d6L+1",
+      "notation": "20d20L+1",
       "seeds": 16
     },
     {
@@ -20282,7 +20289,7 @@
       "claims": ["10.9.3#6"],
       "kind": "seeded",
       "conformanceLevel": 4,
-      "notation": "4d6Lx3",
+      "notation": "10d6Lx3",
       "seeds": 16
     },
     {
