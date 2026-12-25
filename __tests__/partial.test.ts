@@ -11,8 +11,8 @@ import { runClaims } from '../src/claims'
 import { formatSummary, summarize } from '../src/report'
 import { type Evaluate, runConformance } from '../src/runner'
 import type { ClaimsFile, ConformanceFile } from '../src/types'
-import claimsJson from '../claims/v0.14.0.json'
-import vectorsJson from '../vectors/v0.14.0.json'
+import claimsJson from '../claims/v0.15.0.json'
+import vectorsJson from '../vectors/v0.15.0.json'
 
 const VECTORS = vectorsJson as ConformanceFile
 const CLAIMS = claimsJson as ClaimsFile

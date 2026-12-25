@@ -4,7 +4,7 @@
  * implementation to generate its own lexer; the claims file uses it to give each
  * claim test the conformance level of the features it exercises.
  */
-import lexicon from '../lexicon/v0.14.0.json'
+import lexicon from '../lexicon/v0.15.0.json'
 
 /** The spec version the lexicon is for. */
 export const LEXICON_VERSION: string = lexicon.specVersion

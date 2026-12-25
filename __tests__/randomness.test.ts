@@ -8,7 +8,7 @@ import { judgeTest, requestsFor, runClaims } from '../src/claims'
 import { chiSquared, chiSquaredTails, MIN_EXPECTED, SIGNIFICANCE } from '../src/stats'
 import type { AdapterResponse, VectorRequest } from '../src/runner'
 import type { ClaimTest, ClaimsFile } from '../src/types'
-import file from '../claims/v0.14.0.json'
+import file from '../claims/v0.15.0.json'
 
 const CLAIMS = file as ClaimsFile
 
