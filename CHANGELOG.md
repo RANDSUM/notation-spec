@@ -4,7 +4,8 @@
 
 ### Patch Changes
 
-- A Descriptions claim test (20100 to 20151) is a Records test too: with `--records` alone, `rdn-conformance` now checks its record, leaving each step's description out, and the Records profile counts it, so an implementation that claims Records without Descriptions is held to those 52 records as well. With `--descriptions`, the Records profile counts the test by its record alone, so a wrong description fails only Descriptions. `TestOutcome` gains `recordsCheck`, and `judgeTest` takes a `described` argument (default true). No spec, vector or claim changes.
+- A Descriptions claim test (20100 to 20151) is a Records test too: with `--records` alone, `rdn-conformance` now checks its record, leaving each step's description out, and the Records profile counts it, so an implementation that claims Records without Descriptions is held to those 52 records as well. With `--descriptions`, the Records profile counts the test by its record alone, so a wrong description fails only Descriptions. `TestOutcome` gains `recordsCheck`, and `judgeTest` takes a `described` argument (default true).
+- RDN 0.13.0 revision 2 states what the reference implementation and vector 72 already did: in a step's description a condition operator written more than once reads once, with its widest bound (`{>4,>2}` reads `showing more than 2`, `C{>5,>3}` reads `Cap dice at 3`). Claim 10.9.2#49 (the Cap row) is retired for 10.9.2#54, and claims 10.9.2#52 and #53 are new, with claim tests 20152 to 20157. No vector changes.
 
 ## 0.8.0
 
