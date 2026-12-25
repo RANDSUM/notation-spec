@@ -78,7 +78,7 @@ Conformance comes in four levels, each a superset of the one before (spec Sectio
 | `--json` | Print the full report as JSON, with the final report under `summary` |
 | `--records` | Check each roll record too, and exit non-zero unless the Records profile holds at the `--level` asked for (spec Section 10.9.1) |
 | `--descriptions` | Check each record step's description as well, and exit non-zero unless the Records and Descriptions profiles both hold (spec Section 10.9.2) |
-| `--timeout <ms>` | How long to wait for each answer (default 5000) |
+| `--timeout <ms>` | How long to wait for each answer (default 5000). An adapter that times out or exits mid-run is started again for the next request, up to 20 times, so one notation it hangs or crashes on fails only its own vector |
 
 You don't have to use the runner: the vectors file stands alone, and spec Section 11.3 says how to use it with your own test framework.
 
@@ -100,7 +100,7 @@ The runner starts the adapter command once and talks to it in [JSON Lines](https
 {"id":33,"pool":[2,5,3],"total":10,"seeded":false}
 ```
 
-- `pool` is the final dice pool after every modifier, in the order the spec defines, and for several pools it is the pools one after another in notation order; `total` is the final result, or `null` when there is none (custom string faces).
+- `pool` is the final dice pool after every modifier, in the order the spec defines, and for several pools it is the pools one after another in notation order; `total` is the final result, or `null` when there is none (custom string faces). Order counts: a pool with the right dice in another order fails, and the report says "the same dice in a different order".
 - for a repeated notation (`4d6Lx2`), answer `results` instead: one `{"pool": [...], "total": n}` for each evaluation, in order, as in `{"id":106,"results":[{"pool":[6,3,2],"total":11},{"pool":[4,4,5],"total":13}]}`. The request's `seedRolls` feed the evaluations one after another
 - `error` (a message, with no `pool`, `total` or `results` beside it) means the implementation rejected the notation. It passes an error vector and fails every other.
 - `seeded: false` says the result was rolled without replaying the request's rolls. Custom faces and draw dice depend on how an implementation maps random numbers to faces and shuffles, so for vectors 31, 33 and 51 such a result is checked against the vector's `unseeded` field instead: the right number of dice, every value one of its faces, distinct where it says so, and a total that is the pool's sum, or `null` where the vector has none. On any other vector `seeded: false` relaxes nothing.

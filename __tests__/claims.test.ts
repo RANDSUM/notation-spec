@@ -225,6 +225,9 @@ describe('Records profile tests (spec Section 10.9.1)', () => {
     const outcome = judgeTest(recordTest, [{ pool: [6, 2], total: 8, record: wrong }])
     expect(outcome.status).toBe('fail')
     expect(outcome.reason).toContain('pools[0].steps[1].origins')
+    expect(judgeTest(recordTest, [{ pool: [2, 6], total: 8 }]).reason).toContain(
+      'the same dice in a different order'
+    )
     expect(judgeTest(recordTest, [{ pool: [6, 2], total: 8 }]).reason).toContain(
       'expected a record'
     )

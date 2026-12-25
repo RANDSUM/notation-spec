@@ -6,6 +6,11 @@
 
 - Partial conformance: when a claim does not hold, `rdn-conformance` ends with a feature table and a statement such as "RDN 0.13.0 partially conformant: Plus, Minus, Multiply, Integer Divide". Each lexicon feature is judged on the vectors and claim tests that use it with nothing but Level 1 arithmetic on standard dice beside it, counted as passed, rejected or wrong; the features that pass all of theirs make the statement. `ConformanceSummary` gains `features` (`FeatureSummary[]`) and `partial`. The lexicon lexer moves from `scripts/lex.ts` to `src/lex.ts`.
 
+### Patch Changes
+
+- `rdn-conformance` starts the adapter again when it times out or exits mid-run, up to 20 times a run, so one notation an implementation hangs or crashes on fails only its own vector, not every later one. A timed-out adapter is killed, since a late answer would be read as the next request's. An adapter that never answers is not restarted.
+- A pool with the right dice in another order still fails, and its reason now ends "the same dice in a different order", to tell that apart from different dice. The library exports `poolMismatch`.
+
 ## 0.8.2
 
 ### Patch Changes

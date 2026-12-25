@@ -2,6 +2,7 @@ import {
   type AdapterResponse,
   type Evaluate,
   hasDescriptions,
+  poolMismatch,
   recordDifference,
   type VectorRequest
 } from './runner'
@@ -210,7 +211,7 @@ function poolFailure(test: ClaimTest, response: AdapterResponse): string | undef
     return `expected distinct values, got ${show(pool)}`
   }
   if (test.expectPool !== undefined && !sameValues(pool, test.expectPool)) {
-    return `expected pool ${show(test.expectPool)}, got ${show(pool)}`
+    return poolMismatch(test.expectPool, pool)
   }
   if (test.expectPoolSize !== undefined && pool.length !== test.expectPoolSize) {
     return `expected ${test.expectPoolSize} dice, got ${show(pool)}`
