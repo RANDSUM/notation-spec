@@ -7,7 +7,7 @@
  */
 import { describe, expect, test } from 'bun:test'
 import { evaluate } from '../examples/randsum-roller/evaluate'
-import { levelOf } from '../scripts/lex'
+import { levelOf } from '../src/lex'
 import { runClaims } from '../src/claims'
 import { formatSummary, summarize } from '../src/report'
 import { type Evaluate, runConformance } from '../src/runner'

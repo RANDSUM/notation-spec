@@ -6,6 +6,9 @@
  */
 import lexicon from '../lexicon/v0.13.0.json'
 
+/** The spec version the lexicon is for. */
+export const LEXICON_VERSION: string = lexicon.specVersion
+
 export interface LexiconToken {
   readonly rule: string
   readonly abnfRule?: string
@@ -29,6 +32,8 @@ export interface Lexed {
   readonly rule: string
   readonly text: string
   readonly level: number
+  /** The lexicon feature it belongs to; `Alternative spellings` for an alternative. */
+  readonly feature?: string
 }
 
 const PATTERNS = new Map(
@@ -64,7 +69,12 @@ function matchAt(
         best.len = len
         best.lexed = blocked
           ? undefined
-          : { rule: t.rule, text: rest.slice(0, len), level: t.level }
+          : {
+              rule: t.rule,
+              text: rest.slice(0, len),
+              level: t.level,
+              feature: t.kind === 'alternative' ? 'Alternative spellings' : t.feature
+            }
       }
     }
   }

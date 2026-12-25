@@ -58,6 +58,8 @@ Conformance comes in four levels, each a superset of the one before (spec Sectio
 
    Each row of the level table is one layer of the spec: the result vectors and claim tests whose notation uses a feature of that level (Table 10.1), and last the notation every level must reject. When the claim does not hold, the report lists why in place of the badge: required vectors or claim tests that fail, and any vector or test above the level that gave a wrong result rather than an error, since a feature you support beyond your level must behave as specified.
 
+   When the claim does not hold, the report adds a feature table and a partial conformance statement. Each lexicon feature is judged on the vectors and claim tests that use it with nothing but Level 1 arithmetic on standard dice beside it (so a failure is the feature's own), and counted as passed, rejected or wrong. The features that pass all of theirs make the statement, as in "RDN 0.13.0 partially conformant: Plus, Minus, Multiply, Integer Divide". It carries no badge. `--json` gives the same as `summary.features` and `summary.partial`.
+
    No Node.js? Each [release](https://github.com/RANDSUM/notation-spec/releases) carries a standalone `rdn-conformance` binary for Linux and macOS (x64 and arm64) and Windows (x64), with the vectors built in:
 
    ```sh

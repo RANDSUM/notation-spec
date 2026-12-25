@@ -1,6 +1,7 @@
 import type { ClaimsReport, TestOutcome } from './claims'
 import type { ClaimsFile, ConformanceFile } from './types'
 import { LEVELS } from './levels'
+import { LEXICON_VERSION, lex, TOKENS } from './lex'
 import { badgeMarkdown, type ConformanceReport } from './runner'
 
 /** Counts of one layer (a conformance level) of a run. */
@@ -29,6 +30,24 @@ export interface ProfileResult {
   readonly problems: readonly string[]
 }
 
+/**
+ * One feature of the lexicon, judged on the vectors and claim tests that use it
+ * with nothing but Level 1 arithmetic on standard dice beside it (Section 10.6).
+ */
+export interface FeatureSummary {
+  readonly feature: string
+  /** The lowest level of the feature's tokens (Table 10.1). */
+  readonly level: number
+  readonly total: number
+  readonly passed: number
+  /** Rejected: the implementation does not support the notation. */
+  readonly rejected: number
+  /** A result that is not the specified one. */
+  readonly wrong: number
+  /** True when every one of them passes. */
+  readonly supported: boolean
+}
+
 /** The run's verdict for the level an implementation claims (Section 10.6). */
 export interface ConformanceSummary {
   readonly specVersion: string
@@ -54,6 +73,87 @@ export interface ConformanceSummary {
   readonly declarations: readonly { readonly id: string; readonly text: string }[]
   /** The badge for the level, when the claim holds (Section 10.7). */
   readonly badge?: string
+  /**
+   * Every feature of the lexicon with what the run shows of it; empty when the
+   * vectors are for another spec version than the runner's lexicon.
+   */
+  readonly features: readonly FeatureSummary[]
+  /**
+   * When the claim does not hold: the partial conformance statement of Section
+   * 10.6, naming the features the implementation fully supports.
+   */
+  readonly partial?: string
+}
+
+/** Lexicon features that are Level 1 arithmetic on standard dice: any feature may sit beside them. */
+const BASE = new Set(['Standard', 'Plus', 'Minus', 'Multiply'])
+const ALTERNATIVE = 'Alternative spellings'
+
+/** The features a notation uses, or undefined when the lexicon cannot read it. */
+function featuresOf(notation: string): ReadonlySet<string> | undefined {
+  const tokens = lex(notation)
+  return typeof tokens === 'number'
+    ? undefined
+    : new Set(tokens.flatMap(t => (t.feature === undefined ? [] : [t.feature])))
+}
+
+/** Each lexicon feature's vectors and claim tests, alone beside Level 1 arithmetic. */
+function featureSummaries(
+  file: ConformanceFile,
+  report: ConformanceReport,
+  claims: ClaimsReport | undefined
+): readonly FeatureSummary[] {
+  if (file.specVersion !== LEXICON_VERSION) return []
+  type Item = {
+    readonly features: ReadonlySet<string>
+    readonly status: 'pass' | 'rejected' | 'wrong'
+  }
+  const outcome = new Map(report.outcomes.map(o => [o.id, o]))
+  const items: Item[] = []
+  for (const v of file.vectors) {
+    const o = outcome.get(v.id)
+    const features = featuresOf(v.notation)
+    if (v.expectedError === true || o === undefined || features === undefined) continue
+    items.push({ features, status: o.passed ? 'pass' : o.rejected === true ? 'rejected' : 'wrong' })
+  }
+  for (const t of claims?.tests ?? []) {
+    if (isRejection(t) || t.status === 'skip' || t.unchecked === true) continue
+    const each = t.notation.split(' = ').map(featuresOf)
+    if (each.some(f => f === undefined)) continue
+    const features = new Set(each.flatMap(f => [...(f ?? [])]))
+    const reason = t.reason ?? ''
+    const rejected =
+      t.status === 'unsupported' ||
+      reason.startsWith('expected a result, got error') ||
+      reason.includes('gave an error')
+    items.push({ features, status: t.status === 'pass' ? 'pass' : rejected ? 'rejected' : 'wrong' })
+  }
+  const levels = new Map<string, number>()
+  for (const t of TOKENS) {
+    const name = t.kind === 'alternative' ? ALTERNATIVE : t.feature
+    levels.set(name, Math.min(levels.get(name) ?? t.level, t.level))
+  }
+  return [...levels]
+    .sort(([, a], [, b]) => a - b)
+    .flatMap(([feature, level]) => {
+      const own = items.filter(
+        i => i.features.has(feature) && [...i.features].every(f => f === feature || BASE.has(f))
+      )
+      if (own.length === 0) return []
+      const count = (status: Item['status']): number => own.filter(i => i.status === status).length
+      const passed = count('pass')
+      return [
+        {
+          feature,
+          level,
+          total: own.length,
+          passed,
+          rejected: count('rejected'),
+          wrong: count('wrong'),
+          supported: passed === own.length
+        }
+      ]
+    })
 }
 
 /**
@@ -131,7 +231,15 @@ export function summarize(
       ? ''
       : `, with ${claimed.length === 1 ? claimed[0] : `${claimed.slice(0, -1).join(', ')} and ${claimed.at(-1)}`}`
   const name = `RDN ${report.specVersion} Level ${level} (${levelInfo.name})`
+  const features = featureSummaries(file, report, claims)
+  const supported = features.filter(f => f.supported).map(f => f.feature)
+  const partial =
+    conformant || supported.length === 0
+      ? undefined
+      : `RDN ${report.specVersion} partially conformant: ${supported.join(', ')}`
   return {
+    features,
+    ...(partial === undefined ? {} : { partial }),
     specVersion: report.specVersion,
     level,
     name: levelInfo.name,
@@ -330,6 +438,33 @@ export function formatSummary(summary: ConformanceSummary): string {
             `The vectors reach Level ${summary.highestLevel}; try --level ${summary.highestLevel}.`
           ]
         : [])
+    )
+  }
+  if (!summary.conformant && summary.features.length > 0) {
+    lines.push(
+      '',
+      `  ${'Feature'.padEnd(24)}${'Level'.padEnd(7)}${'Passed'.padEnd(10)}Not passed`,
+      ...summary.features.map(f =>
+        [
+          '  ',
+          f.feature.padEnd(24),
+          String(f.level).padEnd(7),
+          `${f.passed}/${f.total}`.padEnd(10),
+          [
+            ...(f.rejected > 0 ? [`${f.rejected} rejected`] : []),
+            ...(f.wrong > 0 ? [`${f.wrong} wrong`] : [])
+          ].join(', ')
+        ]
+          .join('')
+          .trimEnd()
+      ),
+      '',
+      '  Each feature counts the vectors and claim tests that use it with nothing but',
+      '  Level 1 arithmetic on standard dice beside it.',
+      '',
+      summary.partial === undefined
+        ? 'No feature is fully supported, so there is no partial conformance to state.'
+        : `${summary.partial}.`
     )
   }
   return `${lines.join('\n')}\n`
