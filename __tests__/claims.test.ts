@@ -16,7 +16,7 @@ import {
   requiredAt,
   runClaims
 } from '../src/claims'
-import { levelOf, testLevel } from '../scripts/lex'
+import { levelOf, testLevel } from '../src/lex'
 import type { ClaimTest, ClaimsFile } from '../src/types'
 import schema from '../schema/claims.schema.json'
 import { extractClaims } from '../scripts/claims-extract'
