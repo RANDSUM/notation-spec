@@ -48,6 +48,7 @@ export {
   hasDescriptionsIn,
   hasRecords,
   judge,
+  poolMismatch,
   recordDifference,
   requestFor,
   runConformance,

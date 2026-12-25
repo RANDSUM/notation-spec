@@ -244,6 +244,13 @@ describe('judge', () => {
     expect(judge(vector(3), { pool: [3, 5, 2], total: 11 }).reason).toContain('expected total')
   })
 
+  test('a pool with the right dice in the wrong order fails, and says so', () => {
+    const outcome = judge(vector(3), { pool: [5, 3, 2], total: 10 })
+    expect(outcome.passed).toBe(false)
+    expect(outcome.reason).toContain('the same dice in a different order')
+    expect(judge(vector(3), { pool: [5, 3, 1], total: 9 }).reason).not.toContain('different order')
+  })
+
   test('an unseeded result is held to the vector’s unseeded checks', () => {
     expect(judge(vector(33), { pool: [2, 5, 3], total: 10, seeded: false })).toMatchObject({
       passed: true,
