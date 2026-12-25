@@ -1,5 +1,11 @@
 # @randsum/notation-spec
 
+## 0.8.1
+
+### Patch Changes
+
+- A Descriptions claim test (20100 to 20151) is a Records test too: with `--records` alone, `rdn-conformance` now checks its record, leaving each step's description out, and the Records profile counts it, so an implementation that claims Records without Descriptions is held to those 52 records as well. With `--descriptions`, the Records profile counts the test by its record alone, so a wrong description fails only Descriptions. `TestOutcome` gains `recordsCheck`, and `judgeTest` takes a `described` argument (default true). No spec, vector or claim changes.
+
 ## 0.8.0
 
 ### Minor Changes

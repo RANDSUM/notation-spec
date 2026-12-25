@@ -241,6 +241,42 @@ describe('Records profile tests (spec Section 10.9.1)', () => {
     expect(report.claims.find(c => c.id === '6.5.6#1')?.status).toBe('unchecked')
   })
 
+  test('with --records alone, a Descriptions test still checks its record for the Records profile', async () => {
+    const described = CLAIMS.tests.find(t => t.id === 20100)
+    if (described === undefined) throw new Error('no test 20100')
+    const file = { ...CLAIMS, tests: [described] }
+    const strip = (request: Parameters<typeof evaluate>[0]) =>
+      JSON.parse(JSON.stringify(evaluate(request)), (key, value: unknown) =>
+        key === 'description' ? undefined : value
+      )
+    // A record without descriptions passes the Records check, and the test stays unchecked
+    const plain = await runClaims(file, strip, 4, { records: true })
+    expect(plain.tests[0]).toMatchObject({
+      status: 'skip',
+      unchecked: true,
+      records: true,
+      descriptions: true,
+      recordsCheck: { status: 'pass', required: true }
+    })
+    expect(plain.passed).toBe(true)
+    // A wrong record fails it
+    const wrong = await runClaims(
+      file,
+      request => {
+        const response = strip(request)
+        response.record.pools[0].steps[2].origins = [0, 1, 2]
+        return response
+      },
+      4,
+      { records: true }
+    )
+    expect(wrong.tests[0]?.recordsCheck?.status).toBe('fail')
+    // With --descriptions, a missing description fails the test but not its record
+    const both = await runClaims(file, strip, 4, { descriptions: true })
+    expect(both.tests[0]?.status).toBe('fail')
+    expect(both.tests[0]?.recordsCheck?.status).toBe('pass')
+  })
+
   test('a claim cited by a checked test as well passes on that test alone', async () => {
     const file = { ...CLAIMS, tests: [recordTest, { ...rollTest(), id: 10002 }] }
     const report = await runClaims(file, () => ({ pool: [6, 4, 6, 2, 3], total: 21 }))
