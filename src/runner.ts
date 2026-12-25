@@ -153,6 +153,18 @@ function sameValues(a: readonly unknown[], b: readonly unknown[]): boolean {
   return a.length === b.length && a.every((value, i) => value === b[i])
 }
 
+/**
+ * Why a pool is not the expected one. Order is part of a pool (Section 11.3), but an
+ * implementation that rolls the right dice and orders them its own way is told so, to
+ * tell that apart from rolling different dice.
+ */
+export function poolMismatch(expected: readonly unknown[], got: unknown): string {
+  const reason = `expected pool ${show(expected)}, got ${show(got)}`
+  if (!Array.isArray(got) || got.length !== expected.length) return reason
+  const sorted = (values: readonly unknown[]): string => show([...values].map(show).sort())
+  return sorted(got) === sorted(expected) ? `${reason}: the same dice in a different order` : reason
+}
+
 /** Why a response fails a repeat vector: each evaluation is held to its own pool and total. */
 function repeatFailure(
   expected: readonly ExpectedResult[],
@@ -168,7 +180,7 @@ function repeatFailure(
   const reasons = expected.flatMap((want, i) => {
     const got: AdapterResponse = results[i] ?? {}
     if (!Array.isArray(got.pool) || !sameValues(got.pool, want.pool)) {
-      return [`result ${i + 1}: expected pool ${show(want.pool)}, got ${show(got.pool)}`]
+      return [`result ${i + 1}: ${poolMismatch(want.pool, got.pool)}`]
     }
     return got.total === want.total
       ? []
@@ -223,7 +235,7 @@ function failure(vector: ConformanceVector, response: AdapterResponse): string |
   }
 
   if (expectedPool !== null && !sameValues(pool, expectedPool)) {
-    return `expected pool ${show(expectedPool)}, got ${show(pool)}`
+    return poolMismatch(expectedPool, pool)
   }
   if (total !== expectedTotal) return `expected total ${show(expectedTotal)}, got ${show(total)}`
   return undefined

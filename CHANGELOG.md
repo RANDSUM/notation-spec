@@ -1,5 +1,12 @@
 # @randsum/notation-spec
 
+## Unreleased
+
+### Patch Changes
+
+- `rdn-conformance` starts the adapter again when it times out or exits mid-run, up to 20 times a run, so one notation an implementation hangs or crashes on fails only its own vector, not every later one. A timed-out adapter is killed, since a late answer would be read as the next request's. An adapter that never answers is not restarted.
+- A pool with the right dice in another order still fails, and its reason now ends "the same dice in a different order", to tell that apart from different dice. The library exports `poolMismatch`.
+
 ## 0.8.2
 
 ### Patch Changes

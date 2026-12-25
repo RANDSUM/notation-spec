@@ -185,6 +185,50 @@ describe('rdn-conformance', () => {
     expect(code).toBe(1)
   })
 
+  // An adapter for code we didn't write can hang or crash on one notation; the
+  // runner restarts it, so the rest of the run is still judged.
+  const answering = (onThreeD6: string): string =>
+    [
+      'import sys, json, time, os',
+      'for line in sys.stdin:',
+      '    r = json.loads(line)',
+      `    if r["notation"] == "3d6": ${onThreeD6}`,
+      '    print(json.dumps({"id": r["id"], "error": "no"}), flush=True)'
+    ].join('\n')
+  const errorIds = VECTORS.vectors.filter(v => v.expectedError === true).map(v => v.id)
+  const passedIds = (out: string): number[] =>
+    (JSON.parse(out) as { outcomes: { id: number; passed: boolean }[] }).outcomes
+      .filter(o => o.passed)
+      .map(o => o.id)
+
+  test('an adapter that hangs on one notation is restarted for the next', () => {
+    const { out } = run(
+      '--timeout',
+      '1000',
+      '--json',
+      '--no-claims',
+      '--',
+      'python3',
+      '-c',
+      answering('time.sleep(60)')
+    )
+    expect(passedIds(out)).toEqual(errorIds)
+  })
+
+  test('an adapter that crashes on one notation is restarted for the next', () => {
+    const { out } = run(
+      '--timeout',
+      '2000',
+      '--json',
+      '--no-claims',
+      '--',
+      'python3',
+      '-c',
+      answering('os._exit(3)')
+    )
+    expect(passedIds(out)).toEqual(errorIds)
+  })
+
   test('a raw U+2028 in a response does not split the line, under Bun too', () => {
     // JSON allows U+2028 unescaped; Bun's readline would end a line there.
     const adapter = [

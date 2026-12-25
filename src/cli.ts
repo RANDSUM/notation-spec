@@ -111,17 +111,26 @@ function parseArgs(argv: readonly string[]): Options {
   }
 }
 
-/** Spawn the adapter and evaluate requests over its stdio, one line each way. */
-function adapterProcess(
-  command: readonly string[],
-  timeout: number
-): { readonly evaluate: Evaluate; readonly close: () => void } {
-  const [bin, ...args] = command
-  if (bin === undefined) usage('Give the adapter command after --')
+/** How many times one run restarts an adapter that hung or exited mid-run. */
+const RESTARTS = 20
+
+interface AdapterChild {
+  readonly evaluate: Evaluate
+  /** How many requests it answered. */
+  readonly answered: () => number
+  /** Why it can answer no more, once it can't. */
+  readonly dead: () => Error | undefined
+  readonly close: () => void
+  readonly kill: () => void
+}
+
+/** Spawn the adapter once and evaluate requests over its stdio, one line each way. */
+function spawnAdapter(bin: string, args: readonly string[], timeout: number): AdapterChild {
   const child = spawn(bin, args, { stdio: ['pipe', 'pipe', 'inherit'] })
   const waiting: ((line: string | Error) => void)[] = []
   const buffered: string[] = []
   const exited: { error?: Error } = {}
+  const count = { answered: 0 }
 
   const deliver = (line: string | Error): void => {
     const next = waiting.shift()
@@ -141,7 +150,7 @@ function adapterProcess(
     }
   })
   const fail = (error: Error): void => {
-    exited.error = error
+    exited.error ??= error
     for (const next of waiting.splice(0)) next(error)
   }
   child.on('error', error => fail(new Error(`could not start the adapter: ${error.message}`)))
@@ -151,6 +160,10 @@ function adapterProcess(
   child.stdin.on('error', error =>
     fail(new Error(`the adapter closed its input: ${error.message}`))
   )
+  const kill = (): void => {
+    child.removeAllListeners('exit')
+    child.kill('SIGKILL')
+  }
 
   const nextLine = (): Promise<string> =>
     new Promise((resolve, reject) => {
@@ -160,7 +173,11 @@ function adapterProcess(
       const timer = setTimeout(() => {
         const i = waiting.indexOf(receive)
         if (i !== -1) waiting.splice(i, 1)
-        reject(new Error(`no response within ${timeout}ms`))
+        // A late answer would be read as the next request's, so this process is done
+        const error = new Error(`no response within ${timeout}ms`)
+        fail(error)
+        kill()
+        reject(error)
       }, timeout)
       const receive = (line: string | Error): void => {
         clearTimeout(timer)
@@ -174,6 +191,7 @@ function adapterProcess(
     if (exited.error !== undefined) throw exited.error
     child.stdin.write(jsonLine(request))
     const line = await nextLine()
+    count.answered++
     const parsed: unknown = JSON.parse(line)
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
       throw new Error(`expected a JSON object, got ${line}`)
@@ -187,12 +205,42 @@ function adapterProcess(
 
   return {
     evaluate,
+    answered: () => count.answered,
+    dead: () => exited.error,
+    kill,
     close: () => {
       child.removeAllListeners('exit')
       child.stdin.end()
       setTimeout(() => child.kill(), 1000).unref()
     }
   }
+}
+
+/**
+ * The adapter command as one evaluator. When the adapter hangs or exits, and it has
+ * ever answered, the next request starts it again, up to RESTARTS times, so
+ * one notation that an implementation loops or crashes on fails only its own vector.
+ * An adapter that never answers is not restarted.
+ */
+function adapterProcess(
+  command: readonly string[],
+  timeout: number
+): { readonly evaluate: Evaluate; readonly close: () => void } {
+  const [bin, ...args] = command
+  if (bin === undefined) usage('Give the adapter command after --')
+  const state = { current: spawnAdapter(bin, args, timeout), restarts: 0, answered: 0 }
+  const evaluate: Evaluate = request => {
+    const { current } = state
+    const answered = state.answered + current.answered()
+    if (current.dead() !== undefined && answered > 0 && state.restarts < RESTARTS) {
+      current.kill()
+      state.answered = answered
+      state.restarts++
+      state.current = spawnAdapter(bin, args, timeout)
+    }
+    return state.current.evaluate(request)
+  }
+  return { evaluate, close: () => state.current.close() }
 }
 
 async function main(): Promise<void> {
