@@ -1,5 +1,8 @@
 # Publishes @randsum/notation-spec and tags spec revisions, after CI passes on
-# main. To release, raise "version" in package.json and add its CHANGELOG.md
+# main. "Passes" means CI's required `check` job: the `roller-main` job tests
+# the spec against RANDSUM/randsum's main and is red, by design, between a spec
+# release and the roller change that follows it (AGENTS.md), so it cannot gate
+# the release that roller change waits for. To release, raise "version" in package.json and add its CHANGELOG.md
 # entry in the pull request; this workflow publishes any version npm does not
 # have yet, with npm Trusted Publishing (OIDC, no token), and tags each new
 # spec revision v<version>-rev.<n> with a GitHub release carrying the
@@ -29,21 +32,39 @@ jobs:
     name: Select
     runs-on: ubuntu-latest
     if: >-
-      github.event.workflow_run.conclusion == 'success' &&
+      (github.event.workflow_run.conclusion == 'success' ||
+      github.event.workflow_run.conclusion == 'failure') &&
       (github.event.workflow_run.event == 'push' ||
       github.event.workflow_run.event == 'workflow_dispatch') &&
       github.event.workflow_run.head_repository.full_name == github.repository
     permissions:
+      actions: read # the CI run's jobs
       contents: read
     outputs:
       publish: ${{ steps.npm.outputs.publish }}
       tag: ${{ steps.tag.outputs.tag }}
     steps:
+      - name: Did CI's check job pass?
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          conclusion=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" \
+            --jq '[.jobs[] | select(.name == "check")][0].conclusion // ""')
+          if [ "$conclusion" = "success" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "CI's check job is '$conclusion', so nothing is released."
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.gate.outputs.ok == 'true'
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
       - name: Is this version on npm?
+        if: steps.gate.outputs.ok == 'true'
         id: npm
         run: |
           set -euo pipefail
@@ -54,6 +75,7 @@ jobs:
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Is this spec revision tagged?
+        if: steps.gate.outputs.ok == 'true'
         id: tag
         env:
           GH_TOKEN: ${{ github.token }}

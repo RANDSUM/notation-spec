@@ -28,7 +28,7 @@ The reference adapter runs against `vendor/roller/`, a build of `@randsum/roller
 
 `.github/workflows/ci.yml` runs `check` (build, typecheck, Biome, every test against the vendored roller; required) and `roller-main`, which builds roller from RANDSUM/randsum's current main and runs `rdn-conformance --level 4 --require-claims --descriptions --seeded` against it (every level and every profile), on every push, pull request and daily. `roller-main` is not required, since the two repositories change in separate pull requests, but a red run means spec and roller disagree.
 
-`.github/workflows/release.yml` runs after green CI on main. To release, raise `version` in `package.json` and add the version's entry to `CHANGELOG.md` in the pull request; the workflow publishes any version npm does not have yet with npm Trusted Publishing (environment `npm`, no token). It also tags each new spec revision `v<version>-rev.<n>` from the newest spec file's front matter, with a GitHub release carrying the standalone binaries from `scripts/build-binaries.ts`. Never run `npm publish` by hand.
+`.github/workflows/release.yml` runs after CI on main once its `check` job passes; `roller-main` does not gate it, since it is red between a spec release and the roller change that follows. To release, raise `version` in `package.json` and add the version's entry to `CHANGELOG.md` in the pull request; the workflow publishes any version npm does not have yet with npm Trusted Publishing (environment `npm`, no token). It also tags each new spec revision `v<version>-rev.<n>` from the newest spec file's front matter, with a GitHub release carrying the standalone binaries from `scripts/build-binaries.ts`. Never run `npm publish` by hand.
 
 ## Commands
 
