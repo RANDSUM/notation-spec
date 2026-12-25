@@ -1,5 +1,11 @@
 # @randsum/notation-spec
 
+## 0.8.2
+
+### Patch Changes
+
+- Claim test 20155 (`4d6D{>=3,>=5}`) expected the description "Drop dice showing 5 or more", taken from a reference roller that kept the last bound written; by Section 10.9.2 (rev. 2) it reads "Drop dice showing 3 or more", as its own pool shows. Corrected, with claim tests 20158 to 20161 for each operator written widest-last. `vendor/roller` moves to the RANDSUM/randsum commit that fixes the roller. No spec or vector changes.
+
 ## 0.8.1
 
 ### Patch Changes
