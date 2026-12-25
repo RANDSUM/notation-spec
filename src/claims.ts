@@ -6,7 +6,7 @@ import {
   recordDifference,
   type VectorRequest
 } from './runner'
-import { chiSquared, MIN_EXPECTED, SIGNIFICANCE } from './stats'
+import { chiSquared, LOWER_TAIL_DF, MIN_EXPECTED, SIGNIFICANCE } from './stats'
 import type { Claim, ClaimTest, ClaimsFile, ExpectedResult } from './types'
 
 /**
@@ -254,7 +254,8 @@ function distributionFailure(
   }
   const observed = keys.map(key => counts.get(key) ?? 0)
   const fit = chiSquared(observed, expected)
-  if (fit.upper >= SIGNIFICANCE && fit.lower >= SIGNIFICANCE) return undefined
+  const tooEven = fit.df >= LOWER_TAIL_DF && fit.lower < SIGNIFICANCE
+  if (fit.upper >= SIGNIFICANCE && !tooEven) return undefined
   // Name the outcome furthest from its expected count
   const worst = keys.reduce(
     (best, key, i) => {

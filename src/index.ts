@@ -69,4 +69,4 @@ export {
   summarize
 } from './report'
 export type { ChiSquared } from './stats'
-export { chiSquared, chiSquaredTails, MIN_EXPECTED, SIGNIFICANCE } from './stats'
+export { chiSquared, chiSquaredTails, LOWER_TAIL_DF, MIN_EXPECTED, SIGNIFICANCE } from './stats'
