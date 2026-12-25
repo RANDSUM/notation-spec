@@ -23,6 +23,7 @@ export type {
 export {
   claimOutcomes,
   formatClaimsReport,
+  isDescriptionsTest,
   isRecordsTest,
   judgeTest,
   requestsFor,
@@ -43,6 +44,9 @@ export type {
 export {
   badgeMarkdown,
   formatReport,
+  hasDescriptions,
+  hasDescriptionsIn,
+  hasRecords,
   judge,
   recordDifference,
   requestFor,
@@ -50,4 +54,4 @@ export {
   score
 } from './runner'
 export type { ConformanceSummary, LayerSummary, ProfileResult } from './report'
-export { formatSummary, recordsProfile, summarize } from './report'
+export { descriptionsProfile, formatSummary, recordsProfile, summarize } from './report'

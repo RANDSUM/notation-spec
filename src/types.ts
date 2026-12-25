@@ -19,6 +19,8 @@ export interface RecordStep {
   readonly origins: readonly (number | null)[]
   /** The total the step leaves, on a step that sets the total (Section 10.9). */
   readonly total?: number
+  /** What the step did, in the words of Table 10.3, for the Descriptions profile (Section 10.9.2). */
+  readonly description?: string
 }
 
 /** A node of a roll record's expression tree, with the value it produced (Section 10.9). */

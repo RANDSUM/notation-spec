@@ -101,9 +101,9 @@ function rollWith(request: VectorRequest, random: RandomFn, seeded: boolean): Ad
 }
 
 /**
- * The roll record of the Records profile (spec Section 10.9), read from roller's
+ * The roll record of the Records profile (spec Section 10.9.1), read from roller's
  * own record: its expression tree, and for each die expression the steps over its
- * pool. Roller also folds a sum's arithmetic into the record's steps; the
+ * pool, each with its description for the Descriptions profile (Section 10.9.2). Roller also folds a sum's arithmetic into the record's steps; the
  * profile's record keeps arithmetic in the tree alone, so those steps are left out.
  */
 function recordOf(expression: RollExpression, records: readonly RollRecord[]): RollRecordJson {
@@ -155,7 +155,12 @@ function nodeOf(node: RollExpression, keys: readonly (string | undefined)[]): Re
         kind: 'group',
         members: node.members.map(member => nodeOf(member, keys)),
         steps: [
-          { pool: node.initial, origins: node.initial.map(() => null) },
+          {
+            pool: node.initial,
+            origins: node.initial.map(() => null),
+            // The group's first step, its members' totals (Section 10.9.2)
+            description: node.description ?? 'Total each member'
+          },
           ...node.steps.map(stepOf)
         ],
         value
@@ -171,7 +176,8 @@ function stepOf(step: PoolStep): RecordStep {
     ...(modifier === undefined ? {} : { modifier }),
     pool: step.pool,
     origins: step.origins,
-    ...(step.total === undefined ? {} : { total: step.total })
+    ...(step.total === undefined ? {} : { total: step.total }),
+    description: step.description
   }
 }
 

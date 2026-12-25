@@ -3,7 +3,8 @@
  * rdn-conformance: run the RDN conformance vectors against any implementation.
  *
  *   rdn-conformance [--vectors <file>] [--claims <file>] [--no-claims] [--require-claims]
- *                   [--level <n>] [--records] [--json] [--timeout <ms>] -- <adapter command...>
+ *                   [--level <n>] [--records] [--descriptions] [--json] [--timeout <ms>]
+ *                   -- <adapter command...>
  *
  * The adapter is a process in any language. The runner writes one JSON request per
  * line to its stdin and reads one JSON response per line from its stdout (see the
@@ -16,6 +17,8 @@
  * --require-claims, every claim test the level requires passes; 1 when not; 2 on
  * a usage error. With --records the run also checks each roll record and claims
  * the Records profile beside the level (Section 10.9.1), which must then hold.
+ * --descriptions checks each step's description as well and claims the
+ * Descriptions profile beside Records (Section 10.9.2).
  */
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -24,15 +27,16 @@ import {
   type AdapterResponse,
   type Evaluate,
   formatReport,
+  hasDescriptionsIn,
   hasRecords,
   jsonLine,
   runConformance
 } from './runner'
 import { formatClaimsReport, runClaims } from './claims'
-import { formatSummary, recordsProfile, summarize } from './report'
+import { descriptionsProfile, formatSummary, recordsProfile, summarize } from './report'
 import type { ClaimsFile, ConformanceFile } from './types'
-import bundled from '../vectors/v0.12.0.json' with { type: 'json' }
-import bundledClaims from '../claims/v0.12.0.json' with { type: 'json' }
+import bundled from '../vectors/v0.13.0.json' with { type: 'json' }
+import bundledClaims from '../claims/v0.13.0.json' with { type: 'json' }
 
 interface Options {
   readonly vectors?: string
@@ -42,13 +46,15 @@ interface Options {
   /** The level claimed; undefined: the highest the vectors reach. */
   readonly level: number | undefined
   readonly records: boolean
+  readonly descriptions: boolean
   readonly json: boolean
   readonly timeout: number
   readonly command: readonly string[]
 }
 
 const USAGE = `Usage: rdn-conformance [--vectors <file>] [--claims <file>] [--no-claims] [--require-claims]
-                      [--level <1-4>] [--records] [--json] [--timeout <ms>] -- <adapter command...>
+                      [--level <1-4>] [--records] [--descriptions] [--json] [--timeout <ms>]
+                      -- <adapter command...>
 
 Runs the RANDSUM Dice Notation conformance vectors, then the claim tests, against
 an adapter process, and ends with a report for the level you claim (--level), or
@@ -96,7 +102,9 @@ function parseArgs(argv: readonly string[]): Options {
     runClaims,
     requireClaims: flags.includes('--require-claims'),
     level,
-    records: flags.includes('--records'),
+    // Descriptions needs Records (Section 10.9.2), so it claims both
+    records: flags.includes('--records') || flags.includes('--descriptions'),
+    descriptions: flags.includes('--descriptions'),
     json: flags.includes('--json'),
     timeout,
     command
@@ -198,6 +206,11 @@ async function main(): Promise<void> {
   if (options.records && !hasRecords(file)) {
     usage(`--records needs roll records, and the RDN ${file.specVersion} vectors file has none`)
   }
+  if (options.descriptions && !hasDescriptionsIn(file)) {
+    usage(
+      `--descriptions needs step descriptions, and the RDN ${file.specVersion} vectors file has none`
+    )
+  }
   if (options.runClaims && claimsFile.specVersion !== file.specVersion) {
     usage(
       `The vectors are for RDN ${file.specVersion} and the claims for RDN ${claimsFile.specVersion}: pass --claims for the same version, or --no-claims`
@@ -205,16 +218,20 @@ async function main(): Promise<void> {
   }
   const adapter = adapterProcess(options.command, options.timeout)
   const { report, claims, level } = await (async () => {
-    const report = await runConformance(file, adapter.evaluate, { records: options.records })
+    const checks = { records: options.records, descriptions: options.descriptions }
+    const report = await runConformance(file, adapter.evaluate, checks)
     const level = options.level ?? Math.max(1, report.highestLevel)
     const claims = options.runClaims
-      ? await runClaims(claimsFile, adapter.evaluate, level, { records: options.records })
+      ? await runClaims(claimsFile, adapter.evaluate, level, checks)
       : undefined
     return { report, claims, level }
   })().finally(adapter.close)
-  const profiles = hasRecords(file)
-    ? [recordsProfile(file, report, claims, level, options.records)]
-    : []
+  const profiles = [
+    ...(hasRecords(file) ? [recordsProfile(file, report, claims, level, options.records)] : []),
+    ...(hasDescriptionsIn(file)
+      ? [descriptionsProfile(file, report, claims, level, options.descriptions)]
+      : [])
+  ]
   const summary = summarize(
     file,
     report,

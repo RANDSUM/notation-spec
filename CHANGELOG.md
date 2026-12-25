@@ -1,5 +1,11 @@
 # @randsum/notation-spec
 
+## 0.8.0
+
+### Minor Changes
+
+- RDN 0.13.0 adds the Descriptions profile (Section 10.9.2), claimed with Records: each step of a roll record, a pool group's steps included, gives a `description`, the canonical English sentence of Table 10.3 (`Roll 4 6-sided dice`, `Reroll dice showing less than 3`, `Drop the lowest die`, `Total each member`). An implementation's own interface may word or translate them freely; through the adapter it gives the table's words. A claim reads "RDN 0.13.0 Level 2 (VTT Baseline) conformant, with Records and Descriptions". Every step of the 130 expected records gains `description`, allowed by the vectors schema; 52 new claim tests (20100 to 20151) back the new claims. `rdn-conformance --descriptions` checks them, and the Records profile with them; without it descriptions are ignored, so Records adapters pass as before. `judge`, `runConformance` and `runClaims` take `{ descriptions: true }`; the library adds `descriptionsProfile`, `hasDescriptions`, `hasDescriptionsIn` and `isDescriptionsTest`. No notation changes meaning, and no expected pool, total, record or error changes. 0.12.0 stays published.
+
 ## 0.7.0
 
 ### Minor Changes

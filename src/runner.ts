@@ -1,5 +1,12 @@
 import { LEVELS, idsForLevel } from './levels'
-import type { ConformanceFile, ConformanceVector, ExpectedResult, RollRecordJson } from './types'
+import type {
+  ConformanceFile,
+  ConformanceVector,
+  ExpectedResult,
+  RecordNode,
+  RecordStep,
+  RollRecordJson
+} from './types'
 
 /**
  * What the runner sends an implementation for one vector: the notation and the die
@@ -65,9 +72,14 @@ export interface VectorOutcome {
    * vector's (Section 10.9). Absent where the vector has no record to check.
    */
   readonly record?: { readonly passed: boolean; readonly reason?: string }
+  /**
+   * With the Descriptions profile checked: whether each step's description
+   * matched the vector's (Section 10.9.2). Absent where the vector has no record.
+   */
+  readonly description?: { readonly passed: boolean; readonly reason?: string }
 }
 
-/** The Records profile's outcome (Section 10.9). */
+/** A profile's outcome (Section 10.9): Records or Descriptions. */
 export interface ProfileOutcome {
   /** The highest level reached whose every record matched: the profile may be claimed beside it. 0 for none. */
   readonly level: number
@@ -83,6 +95,11 @@ export interface ProfileOutcome {
 export interface RunOptions {
   /** Check each vector's roll record, for the Records profile (Section 10.9). */
   readonly records?: boolean
+  /**
+   * Check each step's description too, for the Descriptions profile (Section
+   * 10.9.2). It needs the Records profile, so it checks the records as well.
+   */
+  readonly descriptions?: boolean
 }
 
 export interface LevelOutcome {
@@ -106,6 +123,8 @@ export interface ConformanceReport {
   readonly highestLevel: number
   /** With records checked: the Records profile at `highestLevel`. */
   readonly records?: ProfileOutcome
+  /** With descriptions checked: the Descriptions profile at `highestLevel`. */
+  readonly descriptions?: ProfileOutcome
 }
 
 const ROLL_FIELDS = [
@@ -220,12 +239,20 @@ function expectedRecords(vector: ConformanceVector): readonly (RollRecordJson | 
   return records.some(record => record !== undefined) ? records : []
 }
 
+/** True when the vectors file's records describe their steps, so the Descriptions profile can be checked. */
+export function hasDescriptionsIn(file: ConformanceFile): boolean {
+  return file.vectors.some(vector =>
+    expectedRecords(vector).some(record => record !== undefined && hasDescriptions(record))
+  )
+}
+
 /** True when the vectors file carries roll records, so the Records profile can be checked. */
 export function hasRecords(file: ConformanceFile): boolean {
   return file.vectors.some(vector => expectedRecords(vector).length > 0)
 }
 
 const STEP_FIELDS = ['modifier', 'pool', 'origins', 'total'] as const
+const DESCRIBED_STEP_FIELDS = [...STEP_FIELDS, 'description'] as const
 const NODE_FIELDS: Readonly<Record<string, readonly string[]>> = {
   dice: ['pool', 'value'],
   number: ['value'],
@@ -236,8 +263,11 @@ const NODE_FIELDS: Readonly<Record<string, readonly string[]>> = {
   group: ['members', 'steps', 'value']
 }
 
-/** A record as Section 10.9 defines it: the fields it names, and no others. */
-function canonical(value: unknown, as: 'record' | 'node' | 'step'): unknown {
+/**
+ * A record as Section 10.9.1 defines it: the fields it names, and no others; with
+ * `described`, each step's `description` as well (Section 10.9.2).
+ */
+function canonical(value: unknown, as: 'record' | 'node' | 'step', described: boolean): unknown {
   if (typeof value !== 'object' || value === null) return value
   const field = (key: string): unknown => (value as Record<string, unknown>)[key]
   const pick = (keys: readonly string[], each: (key: string, v: unknown) => unknown) =>
@@ -245,12 +275,12 @@ function canonical(value: unknown, as: 'record' | 'node' | 'step'): unknown {
       keys.flatMap(key => (field(key) === undefined ? [] : [[key, each(key, field(key))]]))
     )
   const list = (v: unknown, of: 'node' | 'step'): unknown =>
-    Array.isArray(v) ? v.map(item => canonical(item, of)) : v
-  if (as === 'step') return pick(STEP_FIELDS, (_, v) => v)
+    Array.isArray(v) ? v.map(item => canonical(item, of, described)) : v
+  if (as === 'step') return pick(described ? DESCRIBED_STEP_FIELDS : STEP_FIELDS, (_, v) => v)
   if (as === 'record') {
     const pools = field('pools')
     return {
-      expression: canonical(field('expression'), 'node'),
+      expression: canonical(field('expression'), 'node', described),
       pools: Array.isArray(pools)
         ? pools.map(pool =>
             typeof pool === 'object' && pool !== null
@@ -270,7 +300,7 @@ function canonical(value: unknown, as: 'record' | 'node' | 'step'): unknown {
         : key === 'steps'
           ? list(v, 'step')
           : ['operand', 'left', 'right'].includes(key)
-            ? canonical(v, 'node')
+            ? canonical(v, 'node', described)
             : v
     )
   }
@@ -298,13 +328,40 @@ function difference(want: unknown, got: unknown, path: string): string | undefin
   return want === got ? undefined : path
 }
 
+/** True when a roll record gives a step's description (Section 10.9.2). */
+export function hasDescriptions(record: RollRecordJson): boolean {
+  const described = (steps: readonly RecordStep[]): boolean =>
+    steps.some(step => step.description !== undefined)
+  const inNode = (node: RecordNode): boolean => {
+    switch (node.kind) {
+      case 'group':
+        return described(node.steps) || node.members.some(inNode)
+      case 'negate':
+      case 'parenthesis':
+      case 'multiplyTotal':
+        return inNode(node.operand)
+      case 'operation':
+        return inNode(node.left) || inNode(node.right)
+      default:
+        return false
+    }
+  }
+  return record.pools.some(pool => described(pool.steps)) || inNode(record.expression)
+}
+
 /**
  * Where a roll record differs from the expected one, comparing only the members
- * Section 10.9.1 defines, or undefined when they are equal (Section 11.3).
+ * Section 10.9.1 defines, or undefined when they are equal (Section 11.3). Each
+ * step's `description` is compared too when `described` is true, which it is by
+ * default when the expected record gives descriptions (Section 10.9.2).
  */
-export function recordDifference(want: RollRecordJson, record: unknown): string | undefined {
-  const wanted = canonical(want, 'record')
-  const given = canonical(record, 'record')
+export function recordDifference(
+  want: RollRecordJson,
+  record: unknown,
+  described: boolean = hasDescriptions(want)
+): string | undefined {
+  const wanted = canonical(want, 'record', described)
+  const given = canonical(record, 'record', described)
   const at = difference(wanted, given, '')
   if (at === undefined) return undefined
   const read = (value: unknown): unknown =>
@@ -325,7 +382,8 @@ export function recordDifference(want: RollRecordJson, record: unknown): string 
 function recordFailure(
   expected: readonly (RollRecordJson | undefined)[],
   vector: ConformanceVector,
-  response: AdapterResponse
+  response: AdapterResponse,
+  described: boolean
 ): string | undefined {
   const results: readonly unknown[] = Array.isArray(response.results) ? response.results : []
   const got =
@@ -341,13 +399,16 @@ function recordFailure(
     const record = got[i]
     const where = expected.length > 1 ? `result ${i + 1}: ` : ''
     if (record === undefined) return [`${where}expected a record, got none`]
-    const why = recordDifference(want, record)
+    const why = recordDifference(want, record, described)
     return why === undefined ? [] : [`${where}${why}`]
   })
   return reasons[0]
 }
 
-/** Check one response against its vector; with `records`, its roll record too. */
+/**
+ * Check one response against its vector; with `records`, its roll record too,
+ * and with `descriptions`, each step's description.
+ */
 export function judge(
   vector: ConformanceVector,
   response: AdapterResponse,
@@ -358,14 +419,21 @@ export function judge(
     reason === undefined && response.seeded === false && vector.unseeded !== undefined
   const rejected =
     reason !== undefined && vector.expectedError !== true && typeof response.error === 'string'
-  const expected = options.records === true ? expectedRecords(vector) : []
+  const descriptions = options.descriptions === true
+  const expected = options.records === true || descriptions ? expectedRecords(vector) : []
   // A record is checked only on a replayed roll: without the vector's rolls it cannot match
+  const unreplayed =
+    response.seeded === false
+      ? 'rolled without replaying the vector, so its record cannot be checked'
+      : undefined
   const recordReason =
     expected.length === 0
       ? undefined
-      : response.seeded === false
-        ? 'rolled without replaying the vector, so its record cannot be checked'
-        : recordFailure(expected, vector, response)
+      : (unreplayed ?? recordFailure(expected, vector, response, false))
+  const descriptionReason =
+    expected.length === 0 || !descriptions
+      ? undefined
+      : (unreplayed ?? recordFailure(expected, vector, response, true))
   return {
     id: vector.id,
     notation: vector.notation,
@@ -379,6 +447,14 @@ export function judge(
           record: {
             passed: recordReason === undefined,
             ...(recordReason === undefined ? {} : { reason: recordReason })
+          }
+        }),
+    ...(expected.length === 0 || !descriptions
+      ? {}
+      : {
+          description: {
+            passed: descriptionReason === undefined,
+            ...(descriptionReason === undefined ? {} : { reason: descriptionReason })
           }
         })
   }
@@ -411,14 +487,35 @@ export function score(
     (highest, l) => (l.passed && highest === l.level - 1 ? l.level : highest),
     0
   )
-  const checked = outcomes.filter(o => o.record !== undefined)
-  if (checked.length === 0) return { specVersion: file.specVersion, outcomes, levels, highestLevel }
-  // The profile is claimed beside a level the implementation reaches: every record
-  // that level's vectors carry has to match (Section 10.9)
+  const records = profileOutcome(file, outcomes, highestLevel, 'record')
+  const descriptions = profileOutcome(file, outcomes, highestLevel, 'description')
+  return {
+    specVersion: file.specVersion,
+    outcomes,
+    levels,
+    highestLevel,
+    ...(records === undefined ? {} : { records }),
+    ...(descriptions === undefined ? {} : { descriptions })
+  }
+}
+
+/**
+ * A profile's outcome: it is claimed beside a level the implementation reaches,
+ * so every record that level's vectors carry has to match (Section 10.9).
+ * Undefined when the run did not check it.
+ */
+function profileOutcome(
+  file: ConformanceFile,
+  outcomes: readonly VectorOutcome[],
+  highestLevel: number,
+  check: 'record' | 'description'
+): ProfileOutcome | undefined {
+  const checked = outcomes.filter(o => o[check] !== undefined)
+  if (checked.length === 0) return undefined
   const atLevel = (level: number) => {
     const ids = new Set(level === 0 ? [] : idsForLevel(file.conformanceLevels, level))
     const required = checked.filter(o => ids.has(o.id))
-    return { required, failing: required.filter(o => o.record?.passed !== true).map(o => o.id) }
+    return { required, failing: required.filter(o => o[check]?.passed !== true).map(o => o.id) }
   }
   const level = LEVELS.reduce(
     (best, l) =>
@@ -426,13 +523,12 @@ export function score(
     0
   )
   const top = atLevel(highestLevel)
-  const records = {
+  return {
     level,
     required: top.required.length,
     failing: top.failing,
     passed: highestLevel > 0 && top.failing.length === 0
   }
-  return { specVersion: file.specVersion, outcomes, levels, highestLevel, records }
 }
 
 /** Run every vector in `file` through `evaluate`, one at a time, and score the results. */
@@ -496,15 +592,20 @@ export function formatReport(report: ConformanceReport): string {
     }),
     ''
   ]
-  const { records } = report
-  if (records !== undefined) {
-    lines.push(
-      records.passed
-        ? `  ${'Records profile'.padEnd(24)} pass   ${records.required} records`
-        : `  ${'Records profile'.padEnd(24)} FAIL   ${records.failing.length} of ${records.required} failing`,
-      ''
-    )
-  }
+  const profiles = [
+    ['Records profile', report.records],
+    ['Descriptions profile', report.descriptions]
+  ] as const
+  const profileLines = profiles.flatMap(([name, profile]) =>
+    profile === undefined
+      ? []
+      : [
+          profile.passed
+            ? `  ${name.padEnd(24)} pass   ${profile.required} records`
+            : `  ${name.padEnd(24)} FAIL   ${profile.failing.length} of ${profile.required} failing`
+        ]
+  )
+  if (profileLines.length > 0) lines.push(...profileLines, '')
   const top = LEVELS[report.highestLevel - 1]
   lines.push(
     top === undefined
@@ -521,6 +622,14 @@ export function formatReport(report: ConformanceReport): string {
     lines.push('', 'Failing records:')
     for (const o of wrongRecords)
       lines.push(`  #${o.id} ${o.notation}: ${o.record?.reason ?? 'failed'}`)
+  }
+  const wrongDescriptions = report.outcomes.filter(
+    o => o.description !== undefined && !o.description.passed && o.record?.passed === true
+  )
+  if (wrongDescriptions.length > 0) {
+    lines.push('', 'Failing descriptions:')
+    for (const o of wrongDescriptions)
+      lines.push(`  #${o.id} ${o.notation}: ${o.description?.reason ?? 'failed'}`)
   }
   const relaxed = report.outcomes.filter(o => o.unseeded === true).map(o => `#${o.id}`)
   if (relaxed.length > 0) {
