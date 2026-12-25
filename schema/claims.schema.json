@@ -114,7 +114,7 @@
           "uniqueItems": true
         },
         "kind": {
-          "enum": ["roll", "reject", "accept", "same"]
+          "enum": ["roll", "reject", "accept", "same", "distribution", "seeded"]
         },
         "conformanceLevel": {
           "description": "The lowest conformance level (Section 10) that requires the test: the highest level of any feature its notations use. A reject test, and a same test with expectRejected, is required at every level, as error vectors are, and its level names the feature it exercises. Absent: required at every level.",
@@ -199,6 +199,34 @@
         },
         "note": {
           "type": "string"
+        },
+        "samples": {
+          "description": "On a distribution test: how many times to roll the notation, each with its own seed for repeatable runs (default 1).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "seeds": {
+          "description": "On a seeded test, and a distribution test of the Seeded profile (Section 10.9.3): roll the notation once with each seed from 1 to this.",
+          "type": "integer",
+          "minimum": 2
+        },
+        "tally": {
+          "description": "On a distribution test, what one outcome is: a die's value (faces), two successive dice taken two at a time (pairs), or passSize successive dice as one ordered pass of a draw die (passes).",
+          "enum": ["faces", "pairs", "passes"]
+        },
+        "passSize": {
+          "description": "On a passes tally: how many dice one pass holds.",
+          "type": "integer",
+          "minimum": 2
+        },
+        "expectWeights": {
+          "description": "On a distribution test: the relative weight of each of expectFaces, in order; absent, every face is equally likely.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 2
         }
       }
     }

@@ -170,13 +170,20 @@ export interface Claim {
  *   source, it gives a result, which must meet each `expect*` field present.
  * - `same`: every notation in `notations`, on the same `rolls`, gives the same
  *   result, or with `expectRejected` every one is rejected.
+ * - `distribution`: the notation, rolled with the implementation's own random
+ *   source `samples` times (or once with each of seeds 1 to `seeds`), gives dice
+ *   whose `tally` fits `expectFaces` and `expectWeights` by Pearson's
+ *   chi-squared test (Section 11.3.3).
+ * - `seeded`: the notation, rolled with seeds 1 to `seeds` and then seed 1 again,
+ *   gives the same result for seed 1 both times and a different result for each
+ *   seed (Section 10.9.3).
  */
 export interface ClaimTest {
   /** Unique across the file, and never equal to a vector id (claim tests start at 10001). */
   readonly id: number
   /** The ids of the claims this test checks. */
   readonly claims: readonly string[]
-  readonly kind: 'roll' | 'reject' | 'accept' | 'same'
+  readonly kind: 'roll' | 'reject' | 'accept' | 'same' | 'distribution' | 'seeded'
   /**
    * The lowest conformance level that requires the test: the highest level
    * (Table 10.1) of any feature its notations use. A `reject` test, and a `same`
@@ -209,6 +216,30 @@ export interface ClaimTest {
   readonly expectDraws?: number
   /** The roll record (Section 10.9.1); a test with one belongs to the Records profile. */
   readonly expectRecord?: RollRecordJson
+  /**
+   * On a `distribution` test: how many times to roll the notation, each with its
+   * own seed for repeatable runs (default 1). The dice of every roll are tallied
+   * together, in order.
+   */
+  readonly samples?: number
+  /**
+   * On a `seeded` test, and a `distribution` test of the Seeded profile: roll the
+   * notation once with each seed from 1 to this, and tally the dice in seed order.
+   */
+  readonly seeds?: number
+  /**
+   * On a `distribution` test, what one outcome is: `faces`, a die's value;
+   * `pairs`, two successive dice, taken two at a time; `passes`, `passSize`
+   * successive dice, as one ordered pass of a draw die (Section 4.4).
+   */
+  readonly tally?: 'faces' | 'pairs' | 'passes'
+  /** On a `passes` tally: how many dice one pass holds. */
+  readonly passSize?: number
+  /**
+   * On a `distribution` test: the relative weight of each of `expectFaces`, in
+   * the same order; absent, every face is equally likely.
+   */
+  readonly expectWeights?: readonly number[]
   readonly note?: string
 }
 

@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import lexicon from '../lexicon/v0.13.0.json'
+import lexicon from '../lexicon/v0.14.0.json'
 import schema from '../schema/lexicon.schema.json'
 
 // The lexicon restates the spec as data for other implementations to build on,
 // so every fact in it is checked here against the spec text it comes from.
-const SPEC = await Bun.file(new URL('../spec/v0.13.0.md', import.meta.url)).text()
+const SPEC = await Bun.file(new URL('../spec/v0.14.0.md', import.meta.url)).text()
 
 interface Token {
   readonly rule: string
@@ -55,10 +55,10 @@ const ABNF = ((): ReadonlyMap<string, string> => {
   return rules
 })()
 
-describe('lexicon/v0.13.0.json', () => {
+describe('lexicon/v0.14.0.json', () => {
   test('names the spec version it restates', () => {
-    expect(lexicon.specVersion).toBe('0.13.0')
-    expect(SPEC).toContain('RANDSUM Dice Notation (RDN) 0.13.0')
+    expect(lexicon.specVersion).toBe('0.14.0')
+    expect(SPEC).toContain('RANDSUM Dice Notation (RDN) 0.14.0')
   })
 
   test('uses only the fields its schema allows', () => {
@@ -264,7 +264,7 @@ describe('alternative spellings match Table 8.9', () => {
 // A lexer built from nothing but the lexicon (scripts/lex.ts): if every valid
 // vector tokenizes, the lexicon carries enough for another implementation to
 // generate its own.
-import vectorsFile from '../vectors/v0.13.0.json'
+import vectorsFile from '../vectors/v0.14.0.json'
 import { lex } from '../src/lex'
 
 describe('a lexer generated from the lexicon', () => {

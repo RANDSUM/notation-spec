@@ -3,7 +3,7 @@
 // adapter.ts wraps it in the stdio protocol; the package's tests call it directly.
 import { type DiceNotation, roll } from '@randsum/roller'
 import type { RandomFn, RollExpression, RollRecord, RollStep } from '@randsum/roller'
-import { createReplayRandom } from '@randsum/roller/random'
+import { createReplayRandom, createSeededRandom } from '@randsum/roller/random'
 import type { AdapterResponse, VectorRequest } from '../../src/runner'
 import type { RecordNode, RecordStep, RollRecordJson } from '../../src/types'
 
@@ -40,6 +40,11 @@ function counted(random: RandomFn): { readonly fn: RandomFn; readonly draws: () 
 const QUEUE_EXHAUSTED = /^createReplayRandom: queue exhausted/
 
 export function evaluate(request: VectorRequest): AdapterResponse {
+  // A seed asks for roller's own seeded generator (spec Section 10.9.3): the
+  // same seed gives the same roll, in this process or any other.
+  if (request.seed !== undefined) {
+    return rollWith(request, createSeededRandom(request.seed), false)
+  }
   // Draw dice shuffle in their own way, which the queue cannot replay (spec
   // Section 11.3): roll them at random and say so. So does a claim test that asks
   // for the implementation's own random source, and a request with no values at

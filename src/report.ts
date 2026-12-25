@@ -335,6 +335,26 @@ function profileResult(
   }
 }
 
+/**
+ * The Seeded profile (Section 10.9.3) for an implementation that claims `level`:
+ * every Seeded claim test the level requires must pass. It has no vectors.
+ */
+export function seededProfile(claims: ClaimsReport | undefined, claimed: boolean): ProfileResult {
+  const tests = (claims?.tests ?? []).filter(t => t.seeded === true && t.unchecked !== true)
+  const required = tests.filter(t => t.required)
+  const failing = required.filter(t => t.status !== 'pass').map(t => t.id)
+  return {
+    name: 'Seeded',
+    claimed,
+    vectors: { total: 0, passed: 0 },
+    tests: { total: required.length, passed: required.length - failing.length },
+    problems: [
+      ...(claimed && tests.length === 0 ? ['no seeded rolls checked: run with --seeded'] : []),
+      ...(failing.length === 0 ? [] : [`${failing.length} claim tests fail: ${idList(failing)}`])
+    ]
+  }
+}
+
 /** A test whose every notation must be rejected: required at every level. */
 const isRejection = (t: TestOutcome): boolean =>
   t.kind === 'reject' || (t.kind === 'same' && t.expectRejected === true)

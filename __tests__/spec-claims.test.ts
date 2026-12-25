@@ -12,10 +12,10 @@ import { LEVELS, levelsOf } from '../src/levels'
 import { badgeMarkdown, judge, requestFor, runConformance } from '../src/runner'
 import type { ConformanceFile, ConformanceVector } from '../src/types'
 import schema from '../schema/conformance.schema.json'
-import file from '../vectors/v0.13.0.json'
+import file from '../vectors/v0.14.0.json'
 
 const FILE = file as ConformanceFile
-const SPEC = readFileSync(join(import.meta.dir, '../spec/v0.13.0.md'), 'utf8')
+const SPEC = readFileSync(join(import.meta.dir, '../spec/v0.14.0.md'), 'utf8')
 const vector = (id: number): ConformanceVector => {
   const found = FILE.vectors.find(v => v.id === id)
   if (found === undefined) throw new Error(`no vector ${id}`)
@@ -140,8 +140,8 @@ describe('10.6 Claiming conformance', () => {
   })
 
   test('[10.6#2] [10.6#7] a claim names the version and the level', () => {
-    expect(SPEC).toContain('RDN 0.13.0 Level 2 (VTT Baseline) conformant')
-    expect(badgeMarkdown(FILE.specVersion, 2)).toContain('0.13.0')
+    expect(SPEC).toContain('RDN 0.14.0 Level 2 (VTT Baseline) conformant')
+    expect(badgeMarkdown(FILE.specVersion, 2)).toContain('0.14.0')
   })
 
   test('[10.6#4] [10.6#5] [10.6#6] features beyond a level do not lift the claim, and must behave', async () => {
@@ -164,8 +164,8 @@ describe('10.6 Claiming conformance', () => {
   })
 
   test('[11.4#1] [1.4#9] the vectors file, the spec and the badges name one version', () => {
-    expect(FILE.specVersion).toBe('0.13.0')
-    expect(SPEC).toMatch(/^---\n[\s\S]*?version: 0\.13\.0\n/)
+    expect(FILE.specVersion).toBe('0.14.0')
+    expect(SPEC).toMatch(/^---\n[\s\S]*?version: 0\.14\.0\n/)
     expect(SPEC).toContain('### 10.7 Conformance Badges')
     expect(SPEC).toContain('### G.15')
   })
@@ -173,7 +173,7 @@ describe('10.6 Claiming conformance', () => {
 
 describe('11.3 Conformance vectors', () => {
   test('[11.3#1] [11.3#32] [15.1#11] the vectors are a JSON file whose $id is the served address', () => {
-    expect(FILE.$id).toBe('https://notation.randsum.dev/conformance/v0.13.0.json')
+    expect(FILE.$id).toBe('https://notation.randsum.dev/conformance/v0.14.0.json')
   })
 
   test('[11.3#3] Appendix G lists every vector', () => {

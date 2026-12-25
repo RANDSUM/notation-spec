@@ -56,4 +56,4 @@ jobs:
       - run: bun install
       - run: bun run build
       - name: Every vector and claim test, through the reference adapter
-        run: node dist/cli.js --level 4 --require-claims --descriptions -- bun examples/randsum-roller/adapter.ts
+        run: node dist/cli.js --level 4 --require-claims --descriptions --seeded -- bun examples/randsum-roller/adapter.ts

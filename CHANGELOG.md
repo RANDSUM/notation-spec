@@ -1,9 +1,12 @@
 # @randsum/notation-spec
 
-## Unreleased
+## 0.9.0
 
 ### Minor Changes
 
+- RDN 0.14.0: the Seeded profile (Section 10.9.3), for implementations that roll from a seed. The same notation and seed give the same result, and different seeds give independent results; the spec fixes no generator. A claim test request may carry `seed` (0 to 4294967295) beside `random: true`, and `rdn-conformance --seeded` checks the profile and claims it beside the level, as in "with Records, Descriptions and Seeded".
+- Randomness tests (Section 11.3.3): claim tests of kind `distribution` roll a notation with the implementation's own random source and check its dice by Pearson's chi-squared test, failing either tail below one in a million: each face of standard, percentile, Custom Faces (weighted by duplicates), Fate, Extended Fudge, zero-bias and coin dice, successive dice two at a time, rerolled dice, and every ordering of a draw die's pass. Claims 4.1#3, 4.1#6, 4.2#3, 4.2#6, 4.2#7 and 4.4#10, which were declared, are now tested. Tests of kind `seeded`, and distribution tests across seeds 1 to N, check the Seeded profile: the same seed gives the same roll after other seeds, no two seeds give the same roll, and neighboring seeds give independent dice. The library exports `chiSquared`, `chiSquaredTails`, `SIGNIFICANCE`, `MIN_EXPECTED`, `isSeededTest` and `seededProfile`; `ClaimTest` gains `samples`, `seeds`, `tally`, `passSize` and `expectWeights`, and `VectorRequest` gains `seed`.
+- `vendor/roller` moves to the RANDSUM/randsum commit whose `createSeededRandom` mixes the seed (SplitMix32 into sfc32): its old linear congruential generator rolled the same first `1d6` for seeds 0 to 19, and fails the new Seeded tests.
 - Partial conformance: when a claim does not hold, `rdn-conformance` ends with a feature table and a statement such as "RDN 0.13.0 partially conformant: Plus, Minus, Multiply, Integer Divide". Each lexicon feature is judged on the vectors and claim tests that use it with nothing but Level 1 arithmetic on standard dice beside it, counted as passed, rejected or wrong; the features that pass all of theirs make the statement. `ConformanceSummary` gains `features` (`FeatureSummary[]`) and `partial`. The lexicon lexer moves from `scripts/lex.ts` to `src/lex.ts`.
 
 ### Patch Changes
