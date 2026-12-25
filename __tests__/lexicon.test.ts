@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import lexicon from '../lexicon/v0.14.0.json'
+import lexicon from '../lexicon/v0.15.0.json'
 import schema from '../schema/lexicon.schema.json'
 
 // The lexicon restates the spec as data for other implementations to build on,
 // so every fact in it is checked here against the spec text it comes from.
-const SPEC = await Bun.file(new URL('../spec/v0.14.0.md', import.meta.url)).text()
+const SPEC = await Bun.file(new URL('../spec/v0.15.0.md', import.meta.url)).text()
 
 interface Token {
   readonly rule: string
@@ -55,10 +55,10 @@ const ABNF = ((): ReadonlyMap<string, string> => {
   return rules
 })()
 
-describe('lexicon/v0.14.0.json', () => {
+describe('lexicon/v0.15.0.json', () => {
   test('names the spec version it restates', () => {
-    expect(lexicon.specVersion).toBe('0.14.0')
-    expect(SPEC).toContain('RANDSUM Dice Notation (RDN) 0.14.0')
+    expect(lexicon.specVersion).toBe('0.15.0')
+    expect(SPEC).toContain('RANDSUM Dice Notation (RDN) 0.15.0')
   })
 
   test('uses only the fields its schema allows', () => {
@@ -239,10 +239,11 @@ describe('levels match Table 10.1', () => {
 describe('alternative spellings match Table 8.9', () => {
   const rows = tableRows('**Table 8.9: Alternative spellings**')
   const literals = new Set(TOKENS.filter(t => t.kind === 'alternative').flatMap(t => t.literals))
-  // Each spelling's letters, up to its operand (`dlN`, `ms>=N`): a trailing `c`
-  // stands for a condition (`rc`, `csc`), not for a letter of the spelling.
+  // Each spelling's letters or symbols, up to its operand (`dlN`, `ms>=N`,
+  // `!p>N`): a trailing `c` stands for a condition (`rc`, `csc`), not for a
+  // letter of the spelling. A comparison alone (`>=N`) is the spelling.
   const spellings = rows.flatMap(r =>
-    [...(r[0] ?? '').matchAll(/`([a-z]+)/g)].map(m => {
+    [...(r[0] ?? '').matchAll(/`([a-z]+|!!|!p|!|>=|<=|>|<|=)/g)].map(m => {
       const s = m[1] ?? ''
       return !literals.has(s) && s.endsWith('c') && literals.has(s.slice(0, -1))
         ? s.slice(0, -1)
@@ -264,7 +265,7 @@ describe('alternative spellings match Table 8.9', () => {
 // A lexer built from nothing but the lexicon (scripts/lex.ts): if every valid
 // vector tokenizes, the lexicon carries enough for another implementation to
 // generate its own.
-import vectorsFile from '../vectors/v0.14.0.json'
+import vectorsFile from '../vectors/v0.15.0.json'
 import { lex } from '../src/lex'
 
 describe('a lexer generated from the lexicon', () => {
@@ -309,6 +310,17 @@ describe('a lexer generated from the lexicon', () => {
       'mod-reroll:R{<3}'
     ])
     expect(rules('4d6dl')).toEqual(['standard-die:4d6', 'alt-drop:dl'])
+    expect(rules('4d6!>4')).toEqual(['standard-die:4d6', 'alt-explode-compare:!>4'])
+    expect(rules('4d6!!=6')).toEqual(['standard-die:4d6', 'alt-compound-compare:!!=6'])
+    expect(rules('4d6!p>=5')).toEqual(['standard-die:4d6', 'alt-penetrate-compare:!p>=5'])
+    expect(rules('4d6!4')).toEqual(['standard-die:4d6', 'mod-explode-limit:!4'])
+    expect(rules('4d6ra6')).toEqual(['standard-die:4d6', 'alt-ra:ra6'])
+    expect(rules('4d6pl2')).toEqual(['standard-die:4d6', 'alt-drop:pl2'])
+    expect(rules('4d10max8mi3')).toEqual(['standard-die:4d10', 'alt-clamp:max8', 'alt-clamp:mi3'])
+    expect(rules('4d6even')).toEqual(['standard-die:4d6', 'alt-parity:even'])
+    expect(rules('4d6s')).toEqual(['standard-die:4d6', 'alt-sort:s'])
+    expect(rules('4d6sa')).toEqual(['standard-die:4d6', 'mod-sort:sa'])
+    expect(rules('4d6>=4')).toEqual(['standard-die:4d6', 'alt-target:>=4'])
     expect(rules('4d6kh')).toEqual(['standard-die:4d6', 'mod-keep:kh'])
     expect(rules('4d6kms{3}')).toEqual([
       'standard-die:4d6',

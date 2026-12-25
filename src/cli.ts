@@ -42,8 +42,8 @@ import {
   summarize
 } from './report'
 import type { ClaimsFile, ConformanceFile } from './types'
-import bundled from '../vectors/v0.14.0.json' with { type: 'json' }
-import bundledClaims from '../claims/v0.14.0.json' with { type: 'json' }
+import bundled from '../vectors/v0.15.0.json' with { type: 'json' }
+import bundledClaims from '../claims/v0.15.0.json' with { type: 'json' }
 
 interface Options {
   readonly vectors?: string

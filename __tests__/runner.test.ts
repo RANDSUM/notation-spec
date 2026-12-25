@@ -13,7 +13,7 @@ import {
   runConformance
 } from '../src/runner'
 import type { ConformanceFile, ConformanceVector, RollRecordJson } from '../src/types'
-import file from '../vectors/v0.14.0.json'
+import file from '../vectors/v0.15.0.json'
 
 const CONFORMANCE_FILE = file as ConformanceFile
 const vector = (id: number): ConformanceVector => {

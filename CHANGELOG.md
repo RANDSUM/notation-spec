@@ -1,5 +1,13 @@
 # @randsum/notation-spec
 
+## 0.10.0
+
+### Minor Changes
+
+- RDN 0.15.0 accepts more of other dice tools' spellings, each an alias of an RDN modifier (Table 8.9, Level 4): `ro` and `roc` (Reroll Once), `pl`/`plN` and `ph`/`phN` (Drop lowest and highest), `pc` (Drop the dice that match), `ec` (Explode), `rac` (Explode, at most one new die, `!1{c}`), `!`, `!!` and `!p` followed by an operator and a number (`4d6!>4`, `4d6!!=6`, `4d6!p>=5`), `miN` and `maN` (Cap), bare `s` (Sort ascending) and a bare condition after a die expression or pool group (`4d6>=4`, Count). A number alone after `!`, `!!` or `!p` keeps its RDN meaning, so those take their operator. An explosion spelling with an exact face past the die's sides is an error (`1d6e7`, `1d6ra7`, `1d6!=7`), and so is a bare condition straight after an explosion that ends without braces (`4d6!o>4`), which could be read either way. Section 8.9.1 (informative) lists forms that other tools read another way (`#` and `//` as comments, a floored `%`, `**` as a power, a looping `r`, `kN` as keep lowest, `!N` as a threshold, `1d20>=10` against the total). Claim tests 11061 to 11116 back the new claims; 10934 (`4d6ro{}`) and 11036 (`4d6sb`) change notation, since `4d6ro` and `4d6sx` are now valid. The lexicon gains the operand `comparison` and the rules `alt-reroll-once`, `alt-e`, `alt-ra`, `alt-explode-compare`, `alt-compound-compare`, `alt-penetrate-compare`, `alt-drop-match`, `alt-sort` and `alt-target`. No vector changes.
+- RDN 0.15.0 states partial conformance (Section 10.6), the statement `rdn-conformance` prints when a claim does not hold: "RDN 0.15.0 partially conformant: Plus, Minus, Multiply, Modulo", naming each feature whose result vectors and claim tests, with only standard dice and Plus, Minus and Multiply beside it, all pass. It is not a conformance claim and carries no badge.
+- `vendor/roller` moves to a RANDSUM/randsum build that reads the new spellings.
+
 ## 0.9.0
 
 ### Minor Changes
