@@ -76,8 +76,8 @@ describe('rdn-conformance', () => {
     expect(out).not.toContain('Not checked: 0')
     expect(out).not.toContain('Records profile tests (run with --records')
     expect(out).toMatch(/Not checked: \d+ Descriptions profile tests/)
-    // A Descriptions test is checked for its record all the same: 29 Records tests and 58 Descriptions tests
-    expect(out).toMatch(/Records +claimed +130\/130 +87\/87/)
+    // A Descriptions test is checked for its record all the same: 29 Records tests and 62 Descriptions tests
+    expect(out).toMatch(/Records +claimed +130\/130 +91\/91/)
     expect(code).toBe(0)
   })
 
