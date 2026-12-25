@@ -3471,13 +3471,33 @@
       "check": "test"
     },
     {
+      "id": "8.9#51",
+      "text": "| `pl`, `plN` | Drop lowest N | `L`, `LN` |",
+      "check": "test"
+    },
+    {
       "id": "8.9#10",
       "text": "| `dh`, `dhN` | Drop highest N | `H`, `HN` |",
       "check": "test"
     },
     {
+      "id": "8.9#52",
+      "text": "| `ph`, `phN` | Drop highest N | `H`, `HN` |",
+      "check": "test"
+    },
+    {
+      "id": "8.9#53",
+      "text": "| `pc` | Drop the dice that match | `D{c}` |",
+      "check": "test"
+    },
+    {
       "id": "8.9#11",
       "text": "| `r`, `rc` | Reroll each matching die once | `ro{1}`, `ro{c}` |",
+      "check": "test"
+    },
+    {
+      "id": "8.9#54",
+      "text": "| `ro`, `roc` | Reroll each matching die once | `ro{1}`, `ro{c}` |",
       "check": "test"
     },
     {
@@ -3491,6 +3511,26 @@
       "check": "test"
     },
     {
+      "id": "8.9#55",
+      "text": "| `ec` | Explode | `!{c}` |",
+      "check": "test"
+    },
+    {
+      "id": "8.9#56",
+      "text": "| `!>N`, `!>=N`, `!<N`, `!<=N`, `!=N` | Explode | `!{>N}`, ... |",
+      "check": "test"
+    },
+    {
+      "id": "8.9#57",
+      "text": "| `!!>N`, `!!>=N`, `!!<N`, `!!<=N`, `!!=N` | Compound | `!!{>N}`, ... |",
+      "check": "test"
+    },
+    {
+      "id": "8.9#58",
+      "text": "| `!p>N`, `!p>=N`, `!p<N`, `!p<=N`, `!p=N` | Penetrate | `!p{>N}`, ... |",
+      "check": "test"
+    },
+    {
       "id": "8.9#40",
       "text": "| `xo`, `xoc` | Explode each die once | `!o`, `!o{c}` |",
       "check": "test"
@@ -3501,18 +3541,23 @@
       "check": "test"
     },
     {
-      "id": "8.9#14",
-      "text": "| `minN` | Raise dice below N to N | `C{<N}` |",
+      "id": "8.9#59",
+      "text": "| `rac` | Explode, at most one new die | `!1{c}` |",
       "check": "test"
     },
     {
-      "id": "8.9#15",
-      "text": "| `maxN` | Lower dice above N to N | `C{>N}` |",
+      "id": "8.9#60",
+      "text": "| `minN`, `miN` | Raise dice below N to N | `C{<N}` |",
       "check": "test"
     },
     {
-      "id": "8.9#16",
-      "text": "| `minA` with `maxB` | Both, in either order | `C{<A,>B}` |",
+      "id": "8.9#61",
+      "text": "| `maxN`, `maN` | Lower dice above N to N | `C{>N}` |",
+      "check": "test"
+    },
+    {
+      "id": "8.9#62",
+      "text": "| `minA` with `maxB`, `miA` with `maB` | Both, in either order | `C{<A,>B}` |",
       "check": "test"
     },
     {
@@ -3556,6 +3601,16 @@
       "check": "test"
     },
     {
+      "id": "8.9#63",
+      "text": "| `>N`, `>=N`, `<N`, `<=N`, `=N` | Count the dice that match | `#{>N}`, ... |",
+      "check": "test"
+    },
+    {
+      "id": "8.9#64",
+      "text": "| `s` | Sort ascending | `sa` |",
+      "check": "test"
+    },
+    {
       "id": "8.9#22",
       "text": "The following rules settle what the table cannot:",
       "check": "test"
@@ -3571,8 +3626,38 @@
       "check": "test"
     },
     {
-      "id": "8.9#25",
-      "text": "An `x` with an exact face (`x10`, `x=10`) on a die of S sides MUST name a face from 1 to S; past S it MUST be rejected, since it could never explode and is more likely a misplaced repeat (`1d6x10+1`).",
+      "id": "8.9#65",
+      "text": "After `!`, `!!` or `!p` a number alone keeps its RDN meaning (Explode Limit `!N`, and the depth of Compound and Penetrate), so a condition there needs its operator: `4d6!>4` explodes on 5 and 6, `4d6!=6` on 6, and `4d6!4` adds at most 4 dice.",
+      "check": "test"
+    },
+    {
+      "id": "8.9#66",
+      "text": "Only the operators of Section 5.1 are conditions: `4d6!<>3` MUST be rejected.",
+      "check": "test"
+    },
+    {
+      "id": "8.9#67",
+      "text": "`ec`, `rac` and `pc` take a condition and have no form without one: `4d6e`, `4d6ra` and `4d6p` MUST be rejected.",
+      "check": "test"
+    },
+    {
+      "id": "8.9#72",
+      "text": "A condition written straight after a die expression, a pool group or one of their modifiers, with no letters before it, is Count (`4d6>=4` counts the dice of 4 or more, and `{4d6,3d8}>=10` the members whose totals reach 10), and is the one Count-family modifier there.",
+      "check": "test"
+    },
+    {
+      "id": "8.9#73",
+      "text": "Straight after an explosion that ends without braces (`!o`, `!N`, `!!N`, `!pN`, `!i`, `!r`), such a condition could be read as the explosion's, so it MUST be rejected: `4d6!o>4` is an error, and `4d6!o{>4}` and `4d6!o#{>4}` say which is meant.",
+      "check": "test"
+    },
+    {
+      "id": "8.9#69",
+      "text": "`s` alone sorts ascending; `s` followed by `{`, `a`, `d` or `f` is the RDN modifier or spelling that begins with it (Appendix F, P1 and P10).",
+      "check": "test"
+    },
+    {
+      "id": "8.9#71",
+      "text": "An explosion spelling with an exact face (`x10`, `x=10`, `e10`, `ra10`, `!=10`, `!!=10`, `!p=10`) on a die of S sides MUST name a face from 1 to S; past S it MUST be rejected, since it could never explode and is more likely a misplaced repeat (`1d6x10+1`).",
       "check": "test"
     },
     {
@@ -3661,8 +3746,8 @@
       "check": "test"
     },
     {
-      "id": "8.10#9",
-      "text": "Count (`#{...}`) and its alternative spellings (`cs`, `cf`): the total is the number of members whose totals match.",
+      "id": "8.10#17",
+      "text": "Count (`#{...}`) and its alternative spellings (`cs`, `cf`, a bare condition such as `>=10`): the total is the number of members whose totals match.",
       "check": "test"
     },
     {
@@ -4202,6 +4287,36 @@
       "text": "A claim MAY name a profile beside the level, as Section 10.9 describes.",
       "check": "declaration",
       "reason": "Concerns how a conformance claim is made; rdn-conformance run with --records prints the claim with its profile for the level reached."
+    },
+    {
+      "id": "10.6#12",
+      "text": "An implementation that does not conform at a level MAY instead state partial conformance, naming each feature it fully supports, in this form:",
+      "check": "declaration",
+      "reason": "Describes a statement made about an implementation, not its behavior through the adapter; rdn-conformance prints the statement from a run, and __tests__/partial.test.ts checks how."
+    },
+    {
+      "id": "10.6#13",
+      "text": "RDN 0.15.0 partially conformant: Plus, Minus, Multiply, Modulo",
+      "check": "declaration",
+      "reason": "Describes a statement made about an implementation, not its behavior through the adapter; rdn-conformance prints the statement from a run, and __tests__/partial.test.ts checks how."
+    },
+    {
+      "id": "10.6#14",
+      "text": "A feature is fully supported when every result vector and every claim test that expects a result, whose notation uses that feature and otherwise only standard dice, Plus, Minus and Multiply, gives the expected result.",
+      "check": "declaration",
+      "reason": "Describes a statement made about an implementation, not its behavior through the adapter; rdn-conformance prints the statement from a run, and __tests__/partial.test.ts checks how."
+    },
+    {
+      "id": "10.6#15",
+      "text": "All of Table 8.9's spellings count as one feature, Alternative spellings.",
+      "check": "declaration",
+      "reason": "Describes a statement made about an implementation, not its behavior through the adapter; rdn-conformance prints the statement from a run, and __tests__/partial.test.ts checks how."
+    },
+    {
+      "id": "10.6#16",
+      "text": "A partial conformance statement is not a conformance claim: it names no level, and no badge (Section 10.7) goes with it.",
+      "check": "declaration",
+      "reason": "Describes a statement made about an implementation, not its behavior through the adapter; rdn-conformance prints the statement from a run, and __tests__/partial.test.ts checks how."
     },
     {
       "id": "10.8#1",
@@ -5836,8 +5951,8 @@
       "check": "test"
     },
     {
-      "id": "F#121",
-      "text": "**P1:** `S` or `s` followed by `{` is `mod-count-successes`; followed by `a` or `d` it is `mod-sort`; followed by `f{` it is `mod-subtract-failures`.",
+      "id": "F#181",
+      "text": "**P1:** `S` or `s` followed by `{` is `mod-count-successes`; followed by `a` or `d` it is `mod-sort`; followed by `f{` it is `mod-subtract-failures`; followed by `f` and anything else it is `alt-sf`; otherwise it is `alt-sort`.",
       "check": "test"
     },
     {
@@ -5941,13 +6056,13 @@
       "check": "test"
     },
     {
-      "id": "F#27",
-      "text": "Each spelling is rewritten to the RDN modifier Table 8.9 gives, and P5, P6 and P8 then apply to that modifier, except that `min` with `max` is one Cap and `cs` with `df` is one Count.",
+      "id": "F#182",
+      "text": "Each spelling is rewritten to the RDN modifier Table 8.9 gives, and P5, P6 and P8 then apply to that modifier, except that `min` or `mi` with `max` or `ma` is one Cap and `cs` with `df` is one Count.",
       "check": "test"
     },
     {
-      "id": "F#135",
-      "text": "These MUST be rejected: an exact `x` face outside 1 to S, a spelling with no condition or `even` or `odd` on a die whose faces are not 1 to S, `even` or `odd` on a die of more than 100 sides, and a `df` beside a `cs` that it does not pair with (Section 8.9).",
+      "id": "F#198",
+      "text": "These MUST be rejected: an exact face outside 1 to S in an explosion spelling (`x`, `e`, `ra`, `!=`, `!!=`, `!p=`), a spelling with no condition or `even` or `odd` on a die whose faces are not 1 to S, `even` or `odd` on a die of more than 100 sides, and a `df` beside a `cs` that it does not pair with (Section 8.9).",
       "check": "test"
     },
     {
@@ -5956,8 +6071,8 @@
       "check": "test"
     },
     {
-      "id": "F#137",
-      "text": "**P10:** Where one token is a prefix of another (`K`, `KH`, `kl`, `km`; `d`, `dh`, `dl`, `df`; `r`, `rr`; `*`, `**`; `x`, `xo`; `ms`, `ms{<`), a parser takes the longest token that can match at that position, and the choice is committed, as in P3.",
+      "id": "F#184",
+      "text": "**P10:** Where one token is a prefix of another (`K`, `KH`, `kl`, `km`; `d`, `dh`, `dl`, `df`; `r`, `rr`, `ro`, `ra`; `p`, `ph`, `pl`; `mi`, `min`; `ma`, `max`; `e`, `even`; `s`, `sa`, `sd`, `sf`; `!`, `!!`, `!p` and the same followed by a comparison; `>`, `>=`; `<`, `<=`; `*`, `**`; `x`, `xo`; `ms`, `ms{<`), a parser takes the longest token that can match at that position, and the choice is committed, as in P3.",
       "check": "test"
     },
     {
@@ -5978,6 +6093,11 @@
     {
       "id": "F#139",
       "text": "`4d6kms3` MUST be rejected, never read as `K` then `ms3`.",
+      "check": "test"
+    },
+    {
+      "id": "F#185",
+      "text": "`4d6!>4` is Explode on more than 4, never `!` then a Count.",
       "check": "test"
     },
     {
@@ -6079,8 +6199,8 @@
       "check": "test"
     },
     {
-      "id": "F#156",
-      "text": "group-count = mod-count / alt-count-group",
+      "id": "F#199",
+      "text": "group-count = mod-count / alt-count-group / alt-target",
       "check": "test"
     },
     {
@@ -6391,8 +6511,8 @@
       "reason": "Describes the document itself: its scope, structure, terms, classification or references, not behavior an implementation shows."
     },
     {
-      "id": "F#168",
-      "text": "mod-alt = alt-drop / alt-reroll / alt-x / alt-clamp / alt-count / alt-ms / alt-x-once / alt-x-limit / alt-sf",
+      "id": "F#186",
+      "text": "mod-alt = alt-drop / alt-reroll / alt-x / alt-clamp / alt-count / alt-ms / alt-x-once / alt-x-limit / alt-sf / alt-reroll-once / alt-e / alt-ra / alt-explode-compare / alt-compound-compare / alt-penetrate-compare / alt-drop-match / alt-sort / alt-target",
       "check": "test"
     },
     {
@@ -6401,8 +6521,13 @@
       "check": "test"
     },
     {
-      "id": "F#169",
-      "text": "alt-drop = ( %i\"dh\" / %i\"dl\" / %i\"d\" ) [non-neg-integer] ; not before \"{\"",
+      "id": "F#187",
+      "text": "alt-drop = ( %i\"dh\" / %i\"dl\" / %i\"ph\" / %i\"pl\" / %i\"d\" ) [non-neg-integer] ; not before \"{\"",
+      "check": "test"
+    },
+    {
+      "id": "F#188",
+      "text": "alt-drop-match = %i\"p\" bare-condition",
       "check": "test"
     },
     {
@@ -6411,13 +6536,53 @@
       "check": "test"
     },
     {
+      "id": "F#189",
+      "text": "alt-reroll-once = %i\"ro\" [bare-condition] ; not before \"{\"",
+      "check": "test"
+    },
+    {
+      "id": "F#190",
+      "text": "alt-e = %i\"e\" bare-condition",
+      "check": "test"
+    },
+    {
+      "id": "F#191",
+      "text": "alt-ra = %i\"ra\" bare-condition",
+      "check": "test"
+    },
+    {
+      "id": "F#192",
+      "text": "alt-explode-compare = \"!\" comparison-op non-neg-integer",
+      "check": "test"
+    },
+    {
+      "id": "F#193",
+      "text": "alt-compound-compare = \"!!\" comparison-op non-neg-integer",
+      "check": "test"
+    },
+    {
+      "id": "F#194",
+      "text": "alt-penetrate-compare = \"!\" %i\"p\" comparison-op non-neg-integer",
+      "check": "test"
+    },
+    {
+      "id": "F#195",
+      "text": "alt-sort = %i\"s\"",
+      "check": "test"
+    },
+    {
+      "id": "F#196",
+      "text": "alt-target = ( \">=\" / \"<=\" / \">\" / \"<\" / \"=\" ) non-neg-integer",
+      "check": "test"
+    },
+    {
       "id": "F#171",
       "text": "alt-x = %i\"x\" [bare-condition] ; \"x\" and digits alone: P9",
       "check": "test"
     },
     {
-      "id": "F#172",
-      "text": "alt-clamp = ( %i\"min\" / %i\"max\" ) non-neg-integer",
+      "id": "F#197",
+      "text": "alt-clamp = ( %i\"min\" / %i\"max\" / %i\"mi\" / %i\"ma\" ) non-neg-integer",
       "check": "test"
     },
     {
@@ -6680,7 +6845,23 @@
     "10.9#12",
     "15.1#13",
     "15.2#22",
-    "F#179"
+    "F#179",
+    "8.9#14",
+    "8.9#15",
+    "8.9#16",
+    "8.9#25",
+    "F#121",
+    "F#27",
+    "F#135",
+    "F#137",
+    "F#168",
+    "F#169",
+    "F#172",
+    "8.9#70",
+    "F#183",
+    "8.9#68",
+    "8.10#9",
+    "F#156"
   ],
   "tests": [
     {
@@ -6903,7 +7084,7 @@
         "8.3#24",
         "8.7#32",
         "9.5#12",
-        "F#172"
+        "F#197"
       ],
       "kind": "reject",
       "conformanceLevel": 1,
@@ -12127,7 +12308,7 @@
     },
     {
       "id": 10624,
-      "claims": ["8.3#7", "8.3#25", "F#121"],
+      "claims": ["8.3#7", "8.3#25", "F#181"],
       "kind": "roll",
       "conformanceLevel": 2,
       "notation": "4d6S{5}",
@@ -12688,7 +12869,7 @@
     },
     {
       "id": 10689,
-      "claims": ["F#7", "F#30", "F#31", "8.9#37", "F#120", "F#137", "F#138", "F#139"],
+      "claims": ["F#7", "F#30", "F#31", "8.9#37", "F#120", "F#138", "F#139", "F#184"],
       "kind": "same",
       "conformanceLevel": 1,
       "notations": ["4d6kh", "4d6K"],
@@ -12858,7 +13039,7 @@
     },
     {
       "id": 10710,
-      "claims": ["8.9#14", "8.9#15", "8.9#16"],
+      "claims": ["8.9#60", "8.9#61", "8.9#62"],
       "kind": "same",
       "conformanceLevel": 4,
       "notations": ["4d10min3", "4d10C{<3}"],
@@ -12866,7 +13047,7 @@
     },
     {
       "id": 10711,
-      "claims": ["8.9#14", "8.9#15", "8.9#16"],
+      "claims": ["8.9#60", "8.9#61", "8.9#62"],
       "kind": "same",
       "conformanceLevel": 4,
       "notations": ["4d10max8", "4d10C{>8}"],
@@ -12874,7 +13055,7 @@
     },
     {
       "id": 10712,
-      "claims": ["8.9#14", "8.9#15", "8.9#16"],
+      "claims": ["8.9#60", "8.9#61", "8.9#62"],
       "kind": "same",
       "conformanceLevel": 4,
       "notations": ["4d10min3max8", "4d10C{<3,>8}"],
@@ -12882,7 +13063,7 @@
     },
     {
       "id": 10713,
-      "claims": ["8.9#14", "8.9#15", "8.9#16"],
+      "claims": ["8.9#60", "8.9#61", "8.9#62"],
       "kind": "same",
       "conformanceLevel": 4,
       "notations": ["4d10max8min3", "4d10C{<3,>8}"],
@@ -13034,35 +13215,35 @@
     },
     {
       "id": 10730,
-      "claims": ["8.9#25", "F#135"],
+      "claims": ["8.9#71", "F#198"],
       "kind": "reject",
       "conformanceLevel": 4,
       "notation": "1d6x=7+1"
     },
     {
       "id": 10731,
-      "claims": ["8.9#25"],
+      "claims": ["8.9#71"],
       "kind": "accept",
       "conformanceLevel": 4,
       "notation": "5d10x10cs>=8"
     },
     {
       "id": 10732,
-      "claims": ["8.9#25"],
+      "claims": ["8.9#71"],
       "kind": "accept",
       "conformanceLevel": 4,
       "notation": "5d10x=10cs>=8"
     },
     {
       "id": 10733,
-      "claims": ["8.9#25"],
+      "claims": ["8.9#71"],
       "kind": "reject",
       "conformanceLevel": 4,
       "notation": "1d6x10+1"
     },
     {
       "id": 10734,
-      "claims": ["8.9#26", "8.9#27", "F#135"],
+      "claims": ["8.9#26", "8.9#27", "F#198"],
       "kind": "reject",
       "conformanceLevel": 4,
       "notation": "4dFcs"
@@ -13118,7 +13299,7 @@
     },
     {
       "id": 10742,
-      "claims": ["8.9#28", "F#135"],
+      "claims": ["8.9#28", "F#198"],
       "kind": "reject",
       "conformanceLevel": 4,
       "notation": "2d101even"
@@ -13139,7 +13320,7 @@
     },
     {
       "id": 10745,
-      "claims": ["8.9#48", "F#135"],
+      "claims": ["8.9#48", "F#198"],
       "kind": "reject",
       "conformanceLevel": 4,
       "notation": "4d10cs>=8df>2"
@@ -13504,7 +13685,7 @@
     },
     {
       "id": 10793,
-      "claims": ["F#7", "F#120", "F#137"],
+      "claims": ["F#7", "F#120", "F#184"],
       "kind": "same",
       "conformanceLevel": 4,
       "notations": ["4d10dl", "4d10L"],
@@ -13512,7 +13693,7 @@
     },
     {
       "id": 10794,
-      "claims": ["F#7", "F#120", "F#137"],
+      "claims": ["F#7", "F#120", "F#184"],
       "kind": "same",
       "conformanceLevel": 4,
       "notations": ["4d10rr", "4d10R{1}"],
@@ -13520,7 +13701,7 @@
     },
     {
       "id": 10795,
-      "claims": ["F#7", "F#120", "F#137"],
+      "claims": ["F#7", "F#120", "F#184"],
       "kind": "same",
       "conformanceLevel": 3,
       "notations": ["2d6**2", "2d6*2"],
@@ -13528,7 +13709,7 @@
     },
     {
       "id": 10796,
-      "claims": ["F#121"],
+      "claims": ["F#181"],
       "kind": "roll",
       "conformanceLevel": 3,
       "notation": "4d6Sa",
@@ -13733,28 +13914,28 @@
     },
     {
       "id": 10821,
-      "claims": ["F#27", "F#173"],
+      "claims": ["F#173", "F#182"],
       "kind": "accept",
       "conformanceLevel": 4,
       "notation": "4d10cs>8df<2"
     },
     {
       "id": 10822,
-      "claims": ["F#27"],
+      "claims": ["F#182"],
       "kind": "accept",
       "conformanceLevel": 4,
       "notation": "4d10min2max8"
     },
     {
       "id": 10823,
-      "claims": ["F#27"],
+      "claims": ["F#182"],
       "kind": "reject",
       "conformanceLevel": 4,
       "notation": "4d10min2C{>8}"
     },
     {
       "id": 10824,
-      "claims": ["F#27"],
+      "claims": ["F#182"],
       "kind": "reject",
       "conformanceLevel": 4,
       "notation": "4d10cs>8F{2}"
@@ -13782,7 +13963,7 @@
     },
     {
       "id": 10828,
-      "claims": ["F#135"],
+      "claims": ["F#198"],
       "kind": "reject",
       "conformanceLevel": 4,
       "notation": "4d6x=7L"
@@ -13801,7 +13982,7 @@
       "id": 10830,
       "claims": ["F#30", "F#31", "F#138", "F#139"],
       "kind": "reject",
-      "conformanceLevel": 3,
+      "conformanceLevel": 4,
       "notation": "4d6kms3"
     },
     {
@@ -14536,7 +14717,7 @@
       "claims": ["F#71"],
       "kind": "reject",
       "conformanceLevel": 4,
-      "notation": "4d6ro"
+      "notation": "4d6ro{}"
     },
     {
       "id": 10935,
@@ -14626,7 +14807,7 @@
       "id": 10947,
       "claims": ["F#75"],
       "kind": "reject",
-      "conformanceLevel": 2,
+      "conformanceLevel": 4,
       "notation": "4d6!s4"
     },
     {
@@ -14843,14 +15024,14 @@
       "id": 10978,
       "claims": ["F#88"],
       "kind": "reject",
-      "conformanceLevel": 1,
+      "conformanceLevel": 4,
       "notation": "4d6S{>5}"
     },
     {
       "id": 10979,
       "claims": ["F#88"],
       "kind": "reject",
-      "conformanceLevel": 1,
+      "conformanceLevel": 4,
       "notation": "4d6S{5,1,2}"
     },
     {
@@ -14883,63 +15064,63 @@
     },
     {
       "id": 10984,
-      "claims": ["F#172"],
+      "claims": ["F#197"],
       "kind": "accept",
       "conformanceLevel": 1,
       "notation": "2d6*0"
     },
     {
       "id": 10985,
-      "claims": ["F#172"],
+      "claims": ["F#197"],
       "kind": "accept",
       "conformanceLevel": 1,
       "notation": "2d6*3"
     },
     {
       "id": 10986,
-      "claims": ["F#172"],
+      "claims": ["F#197"],
       "kind": "reject",
       "conformanceLevel": 1,
       "notation": "2d6*"
     },
     {
       "id": 10987,
-      "claims": ["F#172"],
+      "claims": ["F#197"],
       "kind": "reject",
       "conformanceLevel": 1,
       "notation": "2d6*-1"
     },
     {
       "id": 10988,
-      "claims": ["F#117", "F#172"],
+      "claims": ["F#117", "F#197"],
       "kind": "accept",
       "conformanceLevel": 1,
       "notation": "2d6+0"
     },
     {
       "id": 10989,
-      "claims": ["F#172"],
+      "claims": ["F#197"],
       "kind": "accept",
       "conformanceLevel": 1,
       "notation": "2d6+3"
     },
     {
       "id": 10990,
-      "claims": ["F#172"],
+      "claims": ["F#197"],
       "kind": "accept",
       "conformanceLevel": 1,
       "notation": "2d6-0"
     },
     {
       "id": 10991,
-      "claims": ["F#172"],
+      "claims": ["F#197"],
       "kind": "accept",
       "conformanceLevel": 1,
       "notation": "2d6-3"
     },
     {
       "id": 10992,
-      "claims": ["F#172"],
+      "claims": ["F#197"],
       "kind": "reject",
       "conformanceLevel": 1,
       "notation": "2d6-"
@@ -15023,42 +15204,42 @@
     },
     {
       "id": 11004,
-      "claims": ["F#168", "F#169"],
+      "claims": ["F#186", "F#187"],
       "kind": "accept",
       "conformanceLevel": 4,
       "notation": "4d10dh"
     },
     {
       "id": 11005,
-      "claims": ["F#168", "F#170"],
+      "claims": ["F#170", "F#186"],
       "kind": "accept",
       "conformanceLevel": 4,
       "notation": "4d10r"
     },
     {
       "id": 11006,
-      "claims": ["F#168", "F#171"],
+      "claims": ["F#171", "F#186"],
       "kind": "accept",
       "conformanceLevel": 4,
       "notation": "4d10x+1"
     },
     {
       "id": 11007,
-      "claims": ["F#168", "F#172"],
+      "claims": ["F#186", "F#197"],
       "kind": "accept",
       "conformanceLevel": 4,
       "notation": "4d10min2"
     },
     {
       "id": 11008,
-      "claims": ["F#168", "F#173"],
+      "claims": ["F#173", "F#186"],
       "kind": "accept",
       "conformanceLevel": 4,
       "notation": "4d10cs"
     },
     {
       "id": 11009,
-      "claims": ["F#168"],
+      "claims": ["F#186"],
       "kind": "accept",
       "conformanceLevel": 4,
       "notation": "4d10ms5"
@@ -15093,21 +15274,21 @@
     },
     {
       "id": 11014,
-      "claims": ["F#169"],
+      "claims": ["F#187"],
       "kind": "accept",
       "conformanceLevel": 4,
       "notation": "4d10DL2"
     },
     {
       "id": 11015,
-      "claims": ["F#169"],
+      "claims": ["F#187"],
       "kind": "accept",
       "conformanceLevel": 4,
       "notation": "4d10d"
     },
     {
       "id": 11016,
-      "claims": ["F#169"],
+      "claims": ["F#187"],
       "kind": "accept",
       "conformanceLevel": 4,
       "notation": "4d10d2"
@@ -15149,21 +15330,21 @@
     },
     {
       "id": 11022,
-      "claims": ["F#172"],
+      "claims": ["F#197"],
       "kind": "accept",
       "conformanceLevel": 4,
       "notation": "4d10MAX8"
     },
     {
       "id": 11023,
-      "claims": ["F#172"],
+      "claims": ["F#197"],
       "kind": "reject",
       "conformanceLevel": 1,
       "notation": "4d10min"
     },
     {
       "id": 11024,
-      "claims": ["F#172"],
+      "claims": ["F#197"],
       "kind": "reject",
       "conformanceLevel": 1,
       "notation": "4d10max"
@@ -15249,8 +15430,8 @@
       "id": 11036,
       "claims": ["F#111"],
       "kind": "reject",
-      "conformanceLevel": 1,
-      "notation": "4d6sx"
+      "conformanceLevel": 4,
+      "notation": "4d6sb"
     },
     {
       "id": 11037,
@@ -16749,7 +16930,7 @@
     },
     {
       "id": 20056,
-      "claims": ["8.10#9", "F#156"],
+      "claims": ["8.10#17", "F#199"],
       "kind": "roll",
       "conformanceLevel": 3,
       "notation": "{3d6,3d6,3d6}#{>=10}",
@@ -16759,7 +16940,7 @@
     },
     {
       "id": 20057,
-      "claims": ["8.10#9", "F#157"],
+      "claims": ["F#157", "8.10#17"],
       "kind": "roll",
       "conformanceLevel": 4,
       "notation": "{1d6,1d6}cs>3",
@@ -20332,6 +20513,434 @@
       "seeds": 200,
       "tally": "pairs",
       "expectFaces": [1, 2, 3, 4, 5, 6]
+    },
+    {
+      "id": 11061,
+      "claims": ["8.9#51", "F#187"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6pl", "4d6L"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11062,
+      "claims": ["8.9#51", "F#187"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6pl2", "4d6L2"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11063,
+      "claims": ["8.9#52", "F#187"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6ph", "4d6H"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11064,
+      "claims": ["8.9#52", "F#187"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6PH2", "4d6H2"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11065,
+      "claims": ["8.9#53", "F#188", "F#186"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6p<3", "4d6D{<3}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11066,
+      "claims": ["8.9#53", "F#188"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6p6", "4d6D{6}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11067,
+      "claims": ["8.9#54", "F#189"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6ro", "4d6ro{1}"],
+      "rolls": [1, 2, 6, 3, 4, 5]
+    },
+    {
+      "id": 11068,
+      "claims": ["8.9#54", "F#189"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6ro<3", "4d6ro{<3}"],
+      "rolls": [1, 2, 6, 3, 4, 5]
+    },
+    {
+      "id": 11069,
+      "claims": ["8.9#55", "F#190"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6e6", "4d6!{6}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11070,
+      "claims": ["8.9#55", "F#190"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6e>4", "4d6!{>4}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11071,
+      "claims": ["8.9#56", "8.9#65", "F#192", "F#185"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6!>4", "4d6!{>4}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11072,
+      "claims": ["8.9#56", "8.9#65", "F#192"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6!=6", "4d6!{=6}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11073,
+      "claims": ["8.9#56", "F#192"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6!>=5", "4d6!{>=5}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11074,
+      "claims": ["8.9#56", "F#192"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6!<2", "4d6!{<2}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11075,
+      "claims": ["8.9#56", "F#192"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6!<=1", "4d6!{<=1}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11076,
+      "claims": ["8.9#65"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6!4", "4d6!4{6}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11077,
+      "claims": ["8.9#57", "8.9#65", "F#193"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6!!>4", "4d6!!{>4}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11078,
+      "claims": ["8.9#57", "F#193"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6!!=6", "4d6!!{=6}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11079,
+      "claims": ["8.9#58", "8.9#65", "F#194"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6!p>4", "4d6!p{>4}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11080,
+      "claims": ["8.9#58", "F#194"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6!p>=5", "4d6!p{>=5}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11081,
+      "claims": ["8.9#59", "F#191", "F#184"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6ra6", "4d6!1{6}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11082,
+      "claims": ["8.9#59", "F#191"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6ra>4", "4d6!1{>4}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11083,
+      "claims": ["8.9#60", "F#197", "F#182"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d10mi3", "4d10C{<3}"],
+      "rolls": [7, 1, 9, 2, 10, 4, 3, 8, 5, 6]
+    },
+    {
+      "id": 11084,
+      "claims": ["8.9#61", "F#197", "F#182"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d10ma8", "4d10C{>8}"],
+      "rolls": [7, 1, 9, 2, 10, 4, 3, 8, 5, 6]
+    },
+    {
+      "id": 11085,
+      "claims": ["8.9#62", "F#182", "F#184"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d10mi3ma8", "4d10C{<3,>8}"],
+      "rolls": [7, 1, 9, 2, 10, 4, 3, 8, 5, 6]
+    },
+    {
+      "id": 11086,
+      "claims": ["8.9#62", "F#182"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d10ma8mi3", "4d10C{<3,>8}"],
+      "rolls": [7, 1, 9, 2, 10, 4, 3, 8, 5, 6]
+    },
+    {
+      "id": 11087,
+      "claims": ["8.9#63", "F#196", "8.9#72"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6>=4", "4d6#{>=4}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11088,
+      "claims": ["8.9#63", "F#196"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6>4", "4d6#{>4}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11089,
+      "claims": ["8.9#63", "F#196"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6<3", "4d6#{<3}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11090,
+      "claims": ["8.9#63", "F#196"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6<=2", "4d6#{<=2}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11091,
+      "claims": ["8.9#63", "F#196"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6=6", "4d6#{=6}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11092,
+      "claims": ["F#196", "8.9#72"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6L>=4", "4d6L#{>=4}"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11093,
+      "claims": ["F#182", "8.9#72"],
+      "kind": "reject",
+      "conformanceLevel": 4,
+      "notation": "4d6>=4#{>5}"
+    },
+    {
+      "id": 11094,
+      "claims": ["F#182", "8.9#72"],
+      "kind": "reject",
+      "conformanceLevel": 4,
+      "notation": "4d6>=4cs6"
+    },
+    {
+      "id": 11095,
+      "claims": ["8.9#64", "8.9#69", "F#195", "F#181"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["4d6s", "4d6sa"],
+      "rolls": [5, 2, 6, 3, 1, 2, 4, 3, 6, 1, 5, 2]
+    },
+    {
+      "id": 11096,
+      "claims": ["8.9#69", "F#181"],
+      "kind": "accept",
+      "conformanceLevel": 4,
+      "notation": "4d6sf"
+    },
+    {
+      "id": 11097,
+      "claims": ["8.9#69", "F#181"],
+      "kind": "accept",
+      "conformanceLevel": 4,
+      "notation": "4d6sf<2"
+    },
+    {
+      "id": 11098,
+      "claims": ["8.9#66"],
+      "kind": "reject",
+      "conformanceLevel": 2,
+      "notation": "4d6!<>3"
+    },
+    {
+      "id": 11099,
+      "claims": ["8.9#67", "F#190"],
+      "kind": "reject",
+      "conformanceLevel": 1,
+      "notation": "4d6e"
+    },
+    {
+      "id": 11100,
+      "claims": ["8.9#67", "F#191"],
+      "kind": "reject",
+      "conformanceLevel": 4,
+      "notation": "4d6ra"
+    },
+    {
+      "id": 11101,
+      "claims": ["8.9#67", "F#188"],
+      "kind": "reject",
+      "conformanceLevel": 1,
+      "notation": "4d6p"
+    },
+    {
+      "id": 11102,
+      "claims": ["8.9#71", "F#198"],
+      "kind": "reject",
+      "conformanceLevel": 4,
+      "notation": "1d6e7"
+    },
+    {
+      "id": 11103,
+      "claims": ["8.9#71", "F#198"],
+      "kind": "reject",
+      "conformanceLevel": 4,
+      "notation": "1d6!=7"
+    },
+    {
+      "id": 11104,
+      "claims": ["8.9#71"],
+      "kind": "accept",
+      "conformanceLevel": 4,
+      "notation": "1d6e6"
+    },
+    {
+      "id": 11105,
+      "claims": ["F#186", "F#184"],
+      "kind": "accept",
+      "conformanceLevel": 4,
+      "notation": "4d6ph1pl1"
+    },
+    {
+      "id": 11106,
+      "claims": ["8.9#71", "F#198"],
+      "kind": "reject",
+      "conformanceLevel": 4,
+      "notation": "1d6ra7"
+    },
+    {
+      "id": 11107,
+      "claims": ["8.9#71", "F#198"],
+      "kind": "reject",
+      "conformanceLevel": 4,
+      "notation": "1d6!!=7"
+    },
+    {
+      "id": 11108,
+      "claims": ["8.9#71", "F#198"],
+      "kind": "reject",
+      "conformanceLevel": 4,
+      "notation": "1d6!p=7"
+    },
+    {
+      "id": 11109,
+      "claims": ["8.9#72", "8.10#17", "F#199"],
+      "kind": "roll",
+      "conformanceLevel": 4,
+      "notation": "{4d6,3d6}>=10",
+      "rolls": [2, 2, 1, 1, 3, 4, 5],
+      "expectTotal": 1
+    },
+    {
+      "id": 11110,
+      "claims": ["8.9#72", "F#199"],
+      "kind": "same",
+      "conformanceLevel": 4,
+      "notations": ["{3d6,3d6,3d6}>=10", "{3d6,3d6,3d6}#{>=10}"],
+      "rolls": [6, 5, 2, 1, 1, 1, 4, 4, 4]
+    },
+    {
+      "id": 11111,
+      "claims": ["8.9#73"],
+      "kind": "reject",
+      "conformanceLevel": 4,
+      "notation": "4d6!o>4"
+    },
+    {
+      "id": 11112,
+      "claims": ["8.9#73"],
+      "kind": "reject",
+      "conformanceLevel": 4,
+      "notation": "4d6!3>4"
+    },
+    {
+      "id": 11113,
+      "claims": ["8.9#73"],
+      "kind": "reject",
+      "conformanceLevel": 4,
+      "notation": "4d6!!2>4"
+    },
+    {
+      "id": 11114,
+      "claims": ["8.9#73"],
+      "kind": "reject",
+      "conformanceLevel": 4,
+      "notation": "4d6!i>4"
+    },
+    {
+      "id": 11115,
+      "claims": ["8.9#73"],
+      "kind": "accept",
+      "conformanceLevel": 4,
+      "notation": "4d6!o#{>4}"
+    },
+    {
+      "id": 11116,
+      "claims": ["8.9#73"],
+      "kind": "accept",
+      "conformanceLevel": 4,
+      "notation": "4d6!o{>4}"
     }
   ]
 }
