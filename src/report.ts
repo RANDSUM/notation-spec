@@ -193,10 +193,21 @@ function profileResult(
   const checked = report.outcomes.filter(o => o[check] !== undefined)
   const vectors = checked.filter(o => (levelOf.get(o.id) ?? 1) <= level)
   const failing = vectors.filter(o => o[check]?.passed !== true).map(o => o.id)
-  const tests = (claims?.tests ?? []).filter(
-    t => (name === 'Records' ? t.records : t.descriptions) === true && t.unchecked !== true
+  // The Records profile counts a Descriptions test by its record alone (recordsCheck)
+  const counted = (claims?.tests ?? []).flatMap(t =>
+    name === 'Records'
+      ? t.records !== true
+        ? []
+        : t.recordsCheck !== undefined
+          ? [{ id: t.id, ...t.recordsCheck }]
+          : t.unchecked === true
+            ? []
+            : [t]
+      : t.descriptions === true && t.unchecked !== true
+        ? [t]
+        : []
   )
-  const required = tests.filter(t => t.required)
+  const required = counted.filter(t => t.required)
   const failingTests = required.filter(t => t.status !== 'pass').map(t => t.id)
   const what = name === 'Records' ? 'records' : 'descriptions'
   return {

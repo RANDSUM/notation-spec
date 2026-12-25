@@ -4514,6 +4514,16 @@
       "check": "test"
     },
     {
+      "id": "10.9.2#52",
+      "text": "An operator written more than once reads once, with the bound that matches more values, which is the one the list means (Section 5.2): the least N for `>` and `>=`, the greatest for `<` and `<=`.",
+      "check": "test"
+    },
+    {
+      "id": "10.9.2#53",
+      "text": "`{>4,>2}` reads `showing more than 2`, and `{<=2,<=4}` reads `showing 4 or less`.",
+      "check": "test"
+    },
+    {
       "id": "10.9.2#12",
       "text": "In Table 10.3, C stands for the condition list a step's notation gives, read so, and N, S, F, L and V for the numbers and faces written.",
       "check": "test"
@@ -4571,8 +4581,8 @@
       "reason": "Draw dice cannot be replayed through the adapter (Section 11.3), so their record, and its description, cannot be checked there; the implementation states it."
     },
     {
-      "id": "10.9.2#49",
-      "text": "| Cap | `Cap dice at N` for each upper bound N (`>N`, `>=N`, `=N` or a bare N), then `raise dice to at least N` for each lower bound (`<N`, `<=N`), as an `and` list with its first letter a capital |",
+      "id": "10.9.2#54",
+      "text": "| Cap | `Cap dice at N` for each upper bound N, an operator written more than once read once as above (`C{>5,>3}` reads `Cap dice at 3`), (`>N`, `>=N`, `=N` or a bare N), then `raise dice to at least N` for each lower bound (`<N`, `<=N`), as an `and` list with its first letter a capital |",
       "check": "test"
     },
     {
@@ -6594,7 +6604,8 @@
     "11.3#32",
     "15.1#11",
     "15.2#20",
-    "F#142"
+    "F#142",
+    "10.9.2#49"
   ],
   "tests": [
     {
@@ -18206,7 +18217,7 @@
     },
     {
       "id": 20110,
-      "claims": ["10.9.2#8", "10.9.2#49"],
+      "claims": ["10.9.2#54", "10.9.2#8"],
       "kind": "roll",
       "conformanceLevel": 3,
       "notation": "4d6C{>5,<2}",
@@ -18240,7 +18251,7 @@
     },
     {
       "id": 20111,
-      "claims": ["10.9.2#49"],
+      "claims": ["10.9.2#54"],
       "kind": "roll",
       "conformanceLevel": 3,
       "notation": "4d6C{=5}",
@@ -19701,6 +19712,210 @@
                 "pool": [2, 3, 4],
                 "origins": [1, 2, 3],
                 "description": "Drop the lowest die"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 20152,
+      "claims": ["10.9.2#52", "10.9.2#53"],
+      "kind": "roll",
+      "conformanceLevel": 2,
+      "notation": "4d6D{>4,>2}",
+      "rolls": [1, 5, 3, 6],
+      "expectPool": [1],
+      "expectTotal": 1,
+      "expectRecord": {
+        "expression": {
+          "kind": "dice",
+          "pool": 0,
+          "value": 1
+        },
+        "pools": [
+          {
+            "steps": [
+              {
+                "pool": [1, 5, 3, 6],
+                "origins": [null, null, null, null],
+                "description": "Roll 4 6-sided dice"
+              },
+              {
+                "modifier": "Drop",
+                "pool": [1],
+                "origins": [0],
+                "description": "Drop dice showing more than 2"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 20153,
+      "claims": ["10.9.2#52"],
+      "kind": "roll",
+      "conformanceLevel": 2,
+      "notation": "4d6D{<2,<4}",
+      "rolls": [1, 5, 3, 6],
+      "expectPool": [5, 6],
+      "expectTotal": 11,
+      "expectRecord": {
+        "expression": {
+          "kind": "dice",
+          "pool": 0,
+          "value": 11
+        },
+        "pools": [
+          {
+            "steps": [
+              {
+                "pool": [1, 5, 3, 6],
+                "origins": [null, null, null, null],
+                "description": "Roll 4 6-sided dice"
+              },
+              {
+                "modifier": "Drop",
+                "pool": [5, 6],
+                "origins": [1, 3],
+                "description": "Drop dice showing less than 4"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 20154,
+      "claims": ["10.9.2#52", "10.9.2#53"],
+      "kind": "roll",
+      "conformanceLevel": 2,
+      "notation": "4d6D{<=2,<=4}",
+      "rolls": [1, 5, 3, 6],
+      "expectPool": [5, 6],
+      "expectTotal": 11,
+      "expectRecord": {
+        "expression": {
+          "kind": "dice",
+          "pool": 0,
+          "value": 11
+        },
+        "pools": [
+          {
+            "steps": [
+              {
+                "pool": [1, 5, 3, 6],
+                "origins": [null, null, null, null],
+                "description": "Roll 4 6-sided dice"
+              },
+              {
+                "modifier": "Drop",
+                "pool": [5, 6],
+                "origins": [1, 3],
+                "description": "Drop dice showing 4 or less"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 20155,
+      "claims": ["10.9.2#52"],
+      "kind": "roll",
+      "conformanceLevel": 2,
+      "notation": "4d6D{>=3,>=5}",
+      "rolls": [1, 5, 3, 6],
+      "expectPool": [1],
+      "expectTotal": 1,
+      "expectRecord": {
+        "expression": {
+          "kind": "dice",
+          "pool": 0,
+          "value": 1
+        },
+        "pools": [
+          {
+            "steps": [
+              {
+                "pool": [1, 5, 3, 6],
+                "origins": [null, null, null, null],
+                "description": "Roll 4 6-sided dice"
+              },
+              {
+                "modifier": "Drop",
+                "pool": [1],
+                "origins": [0],
+                "description": "Drop dice showing 5 or more"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 20156,
+      "claims": ["10.9.2#52", "10.9.2#54"],
+      "kind": "roll",
+      "conformanceLevel": 3,
+      "notation": "4d6C{>5,>3}",
+      "rolls": [6, 1, 3, 2],
+      "expectPool": [3, 1, 3, 2],
+      "expectTotal": 9,
+      "expectRecord": {
+        "expression": {
+          "kind": "dice",
+          "pool": 0,
+          "value": 9
+        },
+        "pools": [
+          {
+            "steps": [
+              {
+                "pool": [6, 1, 3, 2],
+                "origins": [null, null, null, null],
+                "description": "Roll 4 6-sided dice"
+              },
+              {
+                "modifier": "Cap",
+                "pool": [3, 1, 3, 2],
+                "origins": [0, 1, 2, 3],
+                "description": "Cap dice at 3"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 20157,
+      "claims": ["10.9.2#52", "10.9.2#54"],
+      "kind": "roll",
+      "conformanceLevel": 3,
+      "notation": "4d6C{<2,<3}",
+      "rolls": [6, 1, 3, 2],
+      "expectPool": [6, 3, 3, 3],
+      "expectTotal": 15,
+      "expectRecord": {
+        "expression": {
+          "kind": "dice",
+          "pool": 0,
+          "value": 15
+        },
+        "pools": [
+          {
+            "steps": [
+              {
+                "pool": [6, 1, 3, 2],
+                "origins": [null, null, null, null],
+                "description": "Roll 4 6-sided dice"
+              },
+              {
+                "modifier": "Cap",
+                "pool": [6, 3, 3, 3],
+                "origins": [0, 1, 2, 3],
+                "description": "Raise dice to at least 3"
               }
             ]
           }

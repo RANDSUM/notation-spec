@@ -37,6 +37,17 @@ export interface TestOutcome {
   readonly records?: true
   /** True on a test of the Descriptions profile (a step of its expected records has a `description`). */
   readonly descriptions?: true
+  /**
+   * On a Descriptions test run for the Records profile: its outcome with each
+   * step's description left out, which the Records profile counts (Section
+   * 10.9.1), and whether the claimed level requires it. A Descriptions test is
+   * a Records test too, so a run with `--records` alone still checks its record.
+   */
+  readonly recordsCheck?: {
+    readonly status: TestStatus
+    readonly required: boolean
+    readonly reason?: string
+  }
 }
 
 /** What a claims run checks beyond the levels. */
@@ -118,7 +129,8 @@ function sameValues(a: readonly unknown[], b: readonly unknown[]): boolean {
 
 function resultsFailure(
   expected: readonly ExpectedResult[],
-  response: AdapterResponse
+  response: AdapterResponse,
+  described: boolean
 ): string | undefined {
   const { results } = response
   if (!Array.isArray(results)) return `expected "results", got ${show(results)}`
@@ -139,7 +151,11 @@ function resultsFailure(
       ? undefined
       : results[i]?.record === undefined
         ? 'expected a record, got none'
-        : recordDifference(want.record, results[i]?.record)
+        : recordDifference(
+            want.record,
+            results[i]?.record,
+            described && hasDescriptions(want.record)
+          )
   )
   const wrong = records.findIndex(why => why !== undefined)
   return wrong === -1 ? undefined : `result ${wrong + 1}: ${records[wrong]}`
@@ -160,12 +176,18 @@ export function isDescriptionsTest(test: ClaimTest): boolean {
 }
 
 /** Why a response fails a `roll` or `accept` test (draws aside), or undefined. */
-function resultFailure(test: ClaimTest, response: AdapterResponse): string | undefined {
+function resultFailure(
+  test: ClaimTest,
+  response: AdapterResponse,
+  described: boolean
+): string | undefined {
   if (typeof response.error === 'string') return `expected a result, got error: ${response.error}`
   if (test.kind === 'roll' && response.seeded === false) {
     return 'expected the rolls to be replayed, got seeded: false'
   }
-  if (test.expectResults !== undefined) return resultsFailure(test.expectResults, response)
+  if (test.expectResults !== undefined) {
+    return resultsFailure(test.expectResults, response, described)
+  }
   if (test.kind === 'accept' && Array.isArray(response.results)) {
     // A repeated notation rolled at random: each evaluation meets the expectations.
     const failures = response.results.map((result, i) => {
@@ -217,12 +239,14 @@ export function requiredAt(test: ClaimTest, level: number): boolean {
  * Judge a test from the responses to `requestsFor(test)`, in order, for an
  * implementation that claims `level` (default 4: every test is required). A test
  * the level does not require is `unsupported` when the implementation rejected
- * its notation, and fails only on a wrong result.
+ * its notation, and fails only on a wrong result. With `described` false, a
+ * record's step descriptions are not compared, as for the Records profile alone.
  */
 export function judgeTest(
   test: ClaimTest,
   responses: readonly AdapterResponse[],
-  level = 4
+  level = 4,
+  described = true
 ): TestOutcome {
   const required = requiredAt(test, level)
   const base = {
@@ -267,13 +291,17 @@ export function judgeTest(
           ? undefined
           : 'expected an error alone, got a result with it'
         : `expected an error, got ${answerOf(first)}`
-      : resultFailure(test, first)
+      : resultFailure(test, first, described)
   if (reason !== undefined) return fail(reason)
   if (test.expectRecord !== undefined) {
     const why =
       first.record === undefined
         ? 'expected a record, got none'
-        : recordDifference(test.expectRecord, first.record)
+        : recordDifference(
+            test.expectRecord,
+            first.record,
+            described && hasDescriptions(test.expectRecord)
+          )
     if (why !== undefined) return fail(why)
   }
   if (test.expectDraws === undefined) return { ...base, status: 'pass' }
@@ -334,39 +362,40 @@ export async function runClaims(
   options: ClaimsOptions = {}
 ): Promise<ClaimsReport> {
   const tests: TestOutcome[] = []
+  const recordsRun = options.records === true || options.descriptions === true
   for (const test of file.tests) {
     const descriptions = isDescriptionsTest(test)
-    const profile = descriptions
-      ? { descriptions: true as const }
-      : isRecordsTest(test)
-        ? { records: true as const }
-        : {}
-    const checked = descriptions
-      ? options.descriptions === true
-      : !isRecordsTest(test) || options.records === true || options.descriptions === true
-    if (!checked) {
-      tests.push({
-        id: test.id,
-        kind: test.kind,
-        notation: notationOf(test),
-        claims: test.claims,
-        level: test.conformanceLevel ?? 1,
-        required: false,
-        status: 'skip',
-        reason: descriptions
-          ? 'a Descriptions profile test: run with --descriptions to check it'
-          : 'a Records profile test: run with --records to check it',
-        unchecked: true,
-        ...profile
-      })
+    const records = isRecordsTest(test)
+    // A Descriptions test expects a record, so it is a Records test as well
+    const profile = {
+      ...(records ? { records: true as const } : {}),
+      ...(descriptions ? { descriptions: true as const } : {})
+    }
+    const checked = descriptions ? options.descriptions === true : !records || recordsRun
+    const unchecked = {
+      id: test.id,
+      kind: test.kind,
+      notation: notationOf(test),
+      claims: test.claims,
+      level: test.conformanceLevel ?? 1,
+      required: false,
+      status: 'skip' as const,
+      reason: descriptions
+        ? 'a Descriptions profile test: run with --descriptions to check it'
+        : 'a Records profile test: run with --records to check it',
+      unchecked: true as const,
+      ...profile
+    }
+    if (!checked && !(descriptions && recordsRun)) {
+      tests.push(unchecked)
       continue
     }
     const responses: AdapterResponse[] = []
     for (const request of requestsFor(test)) responses.push(await ask(evaluate, request))
     const crashed = responses.find(r => r.error?.startsWith('adapter failed:') === true)
-    const outcome: TestOutcome =
+    const judged = (described: boolean): TestOutcome =>
       crashed === undefined
-        ? judgeTest(test, responses, level)
+        ? judgeTest(test, responses, level, described)
         : {
             id: test.id,
             kind: test.kind,
@@ -378,7 +407,20 @@ export async function runClaims(
             status: 'fail',
             reason: crashed.error ?? 'adapter failed'
           }
-    tests.push({ ...outcome, ...profile })
+    if (!descriptions) {
+      tests.push({ ...judged(true), ...profile })
+      continue
+    }
+    // The record alone, for the Records profile; descriptions too, when checked
+    const record = judged(false)
+    const recordsCheck = {
+      status: record.status,
+      required: record.required,
+      ...(record.reason === undefined ? {} : { reason: record.reason })
+    }
+    tests.push(
+      checked ? { ...judged(true), ...profile, recordsCheck } : { ...unchecked, recordsCheck }
+    )
   }
   const claims = claimOutcomes(file.claims, tests)
   return {
@@ -422,7 +464,13 @@ export function formatClaimsReport(report: ClaimsReport): string {
     lines.push('', `Skipped (report "draws" to run them): ${skipped.join(', ')}`)
   }
   const unchecked = (profile: 'records' | 'descriptions'): number =>
-    report.tests.filter(t => t.unchecked === true && t[profile] === true).length
+    report.tests.filter(
+      t =>
+        t.unchecked === true &&
+        (profile === 'descriptions'
+          ? t.descriptions === true
+          : t.descriptions !== true && t.records === true)
+    ).length
   if (unchecked('records') > 0) {
     lines.push(
       '',
