@@ -105,6 +105,12 @@ describe('a distribution test', () => {
     expect(outcome.reason).toMatch(/too close to the expected counts/)
   })
 
+  test('passes a coin that splits exactly evenly, which a fair coin does about one run in a hundred', () => {
+    const even = Array.from({ length: 1000 }, (_, i) => i % 2)
+    const coin = faces({ notation: '1000dc', samples: 6, expectFaces: [0, 1] })
+    expect(judgeTest(coin, pooled(Array.from({ length: 6 }, () => even))).status).toBe('pass')
+  })
+
   test('a pairs tally fails dice that depend on the die before them', () => {
     // Each die repeats the last one half the time: every face is still uniform
     const next = random(3)
