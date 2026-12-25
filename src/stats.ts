@@ -89,11 +89,23 @@ export function chiSquared(observed: readonly number[], expected: readonly numbe
 }
 
 /**
- * A run fails a distribution test when its statistic lies in either tail with
- * probability below this (Section 11.3.3): a source too far from the expected
- * counts, or too close to them to be random.
+ * A run fails a distribution test when its statistic lies in the upper tail, or
+ * (from `LOWER_TAIL_DF` degrees of freedom) the lower tail, with probability
+ * below this (Section 11.3.3): a source too far from the expected counts, or too
+ * close to them to be random.
  */
 export const SIGNIFICANCE = 1e-6
 
 /** Every outcome is expected at least this many times (Section 11.3.3). */
 export const MIN_EXPECTED = 50
+
+/**
+ * The lower tail is checked only with at least this many degrees of freedom
+ * (Section 11.3.3). Counts are whole numbers, so a fair source hits the expected
+ * counts exactly far more often than the continuous distribution says: a coin
+ * flipped 6000 times shows exactly 3000 heads about one run in a hundred, where
+ * the continuous lower tail is 0. With five degrees of freedom or more, and every
+ * outcome expected at least 50 times, that chance is about one in a million at
+ * worst, and far less at the counts the claim tests use.
+ */
+export const LOWER_TAIL_DF = 5
