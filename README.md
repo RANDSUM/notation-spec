@@ -3,10 +3,10 @@
 The specification of the RANDSUM Dice Notation (RDN), a format for dice rolls in tabletop games (`4d6L`, `1d20+5`, `3d6!{>5}`), with its conformance test vectors, a claim test for every checkable claim of the text, and a runner that proves which conformance level an implementation reaches.
 
 - **Read it:** https://notation.randsum.dev/
-- **Version:** 0.13.0 (draft community specification)
-- **Vectors:** [`vectors/v0.13.0.json`](vectors/v0.13.0.json), described by [`schema/conformance.schema.json`](schema/conformance.schema.json)
-- **Claims and claim tests:** [`claims/v0.13.0.json`](claims/v0.13.0.json), described by [`schema/claims.schema.json`](schema/claims.schema.json)
-- **Lexicon:** [`lexicon/v0.13.0.json`](lexicon/v0.13.0.json), described by [`schema/lexicon.schema.json`](schema/lexicon.schema.json): every token of the grammar with its operand (ABNF and a regular expression), feature, level and section, and each modifier's faceted record, as data to generate a lexer from
+- **Version:** 0.14.0 (draft community specification)
+- **Vectors:** [`vectors/v0.14.0.json`](vectors/v0.14.0.json), described by [`schema/conformance.schema.json`](schema/conformance.schema.json)
+- **Claims and claim tests:** [`claims/v0.14.0.json`](claims/v0.14.0.json), described by [`schema/claims.schema.json`](schema/claims.schema.json)
+- **Lexicon:** [`lexicon/v0.14.0.json`](lexicon/v0.14.0.json), described by [`schema/lexicon.schema.json`](schema/lexicon.schema.json): every token of the grammar with its operand (ABNF and a regular expression), feature, level and section, and each modifier's faceted record, as data to generate a lexer from
 - **Badges:** https://notation.randsum.dev/conformance/
 
 | Path | What it is | Licence |
@@ -32,7 +32,7 @@ Conformance comes in four levels, each a superset of the one before (spec Sectio
 3. The runner prints each level's vector results, then the claim tests, and ends with a report for the level you claim with `--level` (without it, the highest level the vectors reach):
 
    ```
-   Conformance report: RDN 0.13.0 Level 2 (VTT Baseline)
+   Conformance report: RDN 0.14.0 Level 2 (VTT Baseline)
 
      Level                   Status    Vectors               Claim tests
      1 Core                  required  30/30                 171/171
@@ -48,17 +48,17 @@ Conformance comes in four levels, each a superset of the one before (spec Sectio
        4.1#6    A standard die produces values uniformly distributed over the integers 1 to S inclusive.
        ...
 
-   RDN 0.13.0 Level 2 (VTT Baseline) conformant.
+   RDN 0.14.0 Level 2 (VTT Baseline) conformant.
 
    Badge:
-     [![RDN 0.13.0 Level 2: VTT Baseline](https://notation.randsum.dev/badges/v0.13.0/level-2.svg)](https://notation.randsum.dev/v/0.13.0/#10-conformance-levels)
+     [![RDN 0.14.0 Level 2: VTT Baseline](https://notation.randsum.dev/badges/v0.14.0/level-2.svg)](https://notation.randsum.dev/v/0.14.0/#10-conformance-levels)
    ```
 
-   Below the levels the report lists the spec version's conformance profiles, such as roll records and descriptions: add-ons claimed on top of any level, each with its own vectors and claim tests. A claimed profile that fails fails the claim; one you pass joins it, as in "RDN 0.13.0 Level 2 (VTT Baseline) conformant, with Records". RDN 0.13.0 defines one, Records (Section 10.9.1); `--records` checks it.
+   Below the levels the report lists the spec version's conformance profiles, such as roll records and descriptions: add-ons claimed on top of any level, each with its own vectors and claim tests. A claimed profile that fails fails the claim; one you pass joins it, as in "RDN 0.14.0 Level 2 (VTT Baseline) conformant, with Records". RDN 0.14.0 defines three: Records (Section 10.9.1), checked by `--records`; Descriptions (Section 10.9.2), checked by `--descriptions`; and Seeded (Section 10.9.3), checked by `--seeded`.
 
    Each row of the level table is one layer of the spec: the result vectors and claim tests whose notation uses a feature of that level (Table 10.1), and last the notation every level must reject. When the claim does not hold, the report lists why in place of the badge: required vectors or claim tests that fail, and any vector or test above the level that gave a wrong result rather than an error, since a feature you support beyond your level must behave as specified.
 
-   When the claim does not hold, the report adds a feature table and a partial conformance statement. Each lexicon feature is judged on the vectors and claim tests that use it with nothing but Level 1 arithmetic on standard dice beside it (so a failure is the feature's own), and counted as passed, rejected or wrong. The features that pass all of theirs make the statement, as in "RDN 0.13.0 partially conformant: Plus, Minus, Multiply, Integer Divide". It carries no badge. `--json` gives the same as `summary.features` and `summary.partial`.
+   When the claim does not hold, the report adds a feature table and a partial conformance statement. Each lexicon feature is judged on the vectors and claim tests that use it with nothing but Level 1 arithmetic on standard dice beside it (so a failure is the feature's own), and counted as passed, rejected or wrong. The features that pass all of theirs make the statement, as in "RDN 0.14.0 partially conformant: Plus, Minus, Multiply, Integer Divide". It carries no badge. `--json` gives the same as `summary.features` and `summary.partial`.
 
    No Node.js? Each [release](https://github.com/RANDSUM/notation-spec/releases) carries a standalone `rdn-conformance` binary for Linux and macOS (x64 and arm64) and Windows (x64), with the vectors built in:
 
@@ -78,6 +78,7 @@ Conformance comes in four levels, each a superset of the one before (spec Sectio
 | `--json` | Print the full report as JSON, with the final report under `summary` |
 | `--records` | Check each roll record too, and exit non-zero unless the Records profile holds at the `--level` asked for (spec Section 10.9.1) |
 | `--descriptions` | Check each record step's description as well, and exit non-zero unless the Records and Descriptions profiles both hold (spec Section 10.9.2) |
+| `--seeded` | Roll with seeds too, and exit non-zero unless the Seeded profile holds (spec Section 10.9.3) |
 | `--timeout <ms>` | How long to wait for each answer (default 5000). An adapter that times out or exits mid-run is started again for the next request, up to 20 times, so one notation it hangs or crashes on fails only its own vector |
 
 You don't have to use the runner: the vectors file stands alone, and spec Section 11.3 says how to use it with your own test framework.
@@ -122,11 +123,18 @@ An implementation that also says what each step did, in words, can claim the Des
 
 Run with `--descriptions` to check them against the `description` of each step of the vectors' records, and the claim tests whose records carry one. It checks the Records profile too, and the claim names both. Without it, descriptions are ignored, so a Records adapter passes whether or not it sends them.
 
+### The Seeded profile
+
+An implementation that rolls from a seed can claim the Seeded profile (spec Section 10.9.3): the same notation and seed always give the same result, and different seeds give independent results. The spec fixes no generator, so your seed need not roll what another implementation's does. When a request has `"seed"` (an integer from 0 to 4294967295) beside `"random": true`, roll with a generator started from that seed and nothing else.
+
+Run with `--seeded` to check it. Seeded claim tests roll a notation with seeds 1 to N and then seed 1 again, and fail when the two rolls of seed 1 differ or two seeds give the same result (their notations have too many outcomes for independent rolls to repeat); others roll `1d6` with seeds 1 to 3600 and check, by a chi-squared test, that neighboring seeds give independent dice. A generator that takes the raw seed as its state, such as a bare linear congruential generator, fails that: its first die barely changes from one seed to the next. Mix the seed first (SplitMix is one way).
+
 ### Protocol additions for claim tests
 
-Claim tests (below) use the same requests and responses, with three optional additions. An adapter that knows none of them still passes most claim tests.
+Claim tests (below) use the same requests and responses, with four optional additions. An adapter that knows none of them still passes most claim tests.
 
-- `"random": true` on a request: roll with your own random number generator and replay nothing. Accept tests use it.
+- `"random": true` on a request: roll with your own random number generator and replay nothing. Accept and distribution tests use it.
+- `"seed"` on a request, beside `"random": true`: an integer from 0 to 4294967295 to roll from, for the Seeded profile. Without that profile, ignore it.
 - `"seedSides"` on a request: the die size of each `seedRolls` value, where the notation's dice differ in size (`1d20+2d6`, explode sequences, Inflation, Reduction); `0` means the size of the notation's first die. Ignore it if your adapter can tell the sizes itself.
 - `"draws"` on a response: how many values your implementation drew from its random source, on a result or an error. Claim tests about limits (99 rerolls, 1000 explosions) and about rejecting before rolling check it; without it they are skipped, not failed.
 
@@ -134,13 +142,13 @@ In a claim test's `seedRolls`, the values are one queue in the order the dice ar
 
 ## Claim tests
 
-The vectors decide your level. The claim tests go further: [`claims/v0.13.0.json`](claims/v0.13.0.json) lists every claim the specification makes (each sentence, table row, example line and grammar rule of its normative text, with an id such as `6.5.2#4`), and says how each is checked:
+The vectors decide your level. The claim tests go further: [`claims/v0.14.0.json`](claims/v0.14.0.json) lists every claim the specification makes (each sentence, table row, example line and grammar rule of its normative text, with an id such as `6.5.2#4`), and says how each is checked:
 
 - `test`: one or more claim tests cite it.
-- `declaration`: only the implementation can state it, such as how evenly it maps random values to faces, or what an API beyond notation does. Its `reason` says what to state.
+- `declaration`: only the implementation can state it, such as whether its random source is cryptographically secure, or what an API beyond notation does. Its `reason` says what to state.
 - `document`: it describes the document, its files or its references.
 
-Each test cites the claims it checks and is one of four kinds:
+Each test cites the claims it checks and is one of six kinds:
 
 | `kind` | Passes when |
 | --- | --- |
@@ -148,6 +156,10 @@ Each test cites the claims it checks and is one of four kinds:
 | `reject` | The notation is rejected, with `rolls` replayed first where the error is found while rolling |
 | `accept` | Rolled at random, the notation gives a result that meets each expectation the test has |
 | `same` | Every notation in `notations`, on the same `rolls`, gives the same answer, or all are rejected |
+| `distribution` | Rolled at random `samples` times (or once with each of seeds 1 to `seeds`), the dice fit `expectFaces`, weighted by `expectWeights`, by Pearson's chi-squared test. `tally` says what is counted: each die (`faces`), successive dice two at a time (`pairs`), or each pass of `passSize` draws of a draw die (`passes`) |
+| `seeded` | Rolled with seeds 1 to `seeds` and then seed 1 again, seed 1 gives the same result both times and no two seeds give the same result |
+
+A distribution test fails when its statistic falls in either tail with probability below one in a million (`SIGNIFICANCE`): too far from the expected counts, or too close to them to be random, as a source that cycles through the faces is. Each outcome is expected at least 50 times (`MIN_EXPECTED`), so a correct random source fails a test about twice in a million runs. Distribution tests send no seed, so they check the random source your unseeded rolls use, and roll at most 1000 dice at a time. Seeded tests, and distribution tests with `seeds`, belong to the Seeded profile and run only with `--seeded`.
 
 A roll value is the face shown; on a Custom Faces die (`d{...}`) it is the face's 1-based position in the list, and an entry may be a `[value, sides]` pair where the notation's dice differ in size.
 
@@ -157,8 +169,8 @@ The runner also has a library API for implementations in JavaScript, which skips
 
 ```ts
 import { formatSummary, runClaims, runConformance, summarize } from '@randsum/notation-spec'
-import vectors from '@randsum/notation-spec/vectors/v0.13.0.json' with { type: 'json' }
-import claims from '@randsum/notation-spec/claims/v0.13.0.json' with { type: 'json' }
+import vectors from '@randsum/notation-spec/vectors/v0.14.0.json' with { type: 'json' }
+import claims from '@randsum/notation-spec/claims/v0.14.0.json' with { type: 'json' }
 
 const evaluate = request => myAdapter(request)
 const report = await runConformance(vectors, evaluate)
@@ -168,7 +180,7 @@ console.log(formatSummary(summarize(vectors, report, claims, claimReport, 2)))
 
 ## Claiming a level
 
-Once the runner's report for your level says it holds, say so in the form "RDN 0.13.0 Level N (Name) conformant", adding ", with Records" when `--records` passes too (", with Records and Descriptions" when `--descriptions` does), and show that level's badge, linked to the spec. Every badge, with Markdown and HTML to paste, is at https://notation.randsum.dev/conformance/.
+Once the runner's report for your level says it holds, say so in the form "RDN 0.14.0 Level N (Name) conformant", adding ", with Records" when `--records` passes too (", with Records and Descriptions" when `--descriptions` does, and ", with Records, Descriptions and Seeded" when `--seeded` passes beside it), and show that level's badge, linked to the spec. Every badge, with Markdown and HTML to paste, is at https://notation.randsum.dev/conformance/.
 
 ## Versions and changes
 

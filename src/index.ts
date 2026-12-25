@@ -25,6 +25,7 @@ export {
   formatClaimsReport,
   isDescriptionsTest,
   isRecordsTest,
+  isSeededTest,
   judgeTest,
   requestsFor,
   requiredAt,
@@ -60,4 +61,12 @@ export type {
   LayerSummary,
   ProfileResult
 } from './report'
-export { descriptionsProfile, formatSummary, recordsProfile, summarize } from './report'
+export {
+  descriptionsProfile,
+  formatSummary,
+  recordsProfile,
+  seededProfile,
+  summarize
+} from './report'
+export type { ChiSquared } from './stats'
+export { chiSquared, chiSquaredTails, MIN_EXPECTED, SIGNIFICANCE } from './stats'

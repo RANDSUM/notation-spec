@@ -3,7 +3,7 @@
  * rdn-conformance: run the RDN conformance vectors against any implementation.
  *
  *   rdn-conformance [--vectors <file>] [--claims <file>] [--no-claims] [--require-claims]
- *                   [--level <n>] [--records] [--descriptions] [--json] [--timeout <ms>]
+ *                   [--level <n>] [--records] [--descriptions] [--seeded] [--json] [--timeout <ms>]
  *                   -- <adapter command...>
  *
  * The adapter is a process in any language. The runner writes one JSON request per
@@ -18,7 +18,8 @@
  * a usage error. With --records the run also checks each roll record and claims
  * the Records profile beside the level (Section 10.9.1), which must then hold.
  * --descriptions checks each step's description as well and claims the
- * Descriptions profile beside Records (Section 10.9.2).
+ * Descriptions profile beside Records (Section 10.9.2). --seeded rolls with
+ * seeds and claims the Seeded profile (Section 10.9.3).
  */
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -32,11 +33,17 @@ import {
   jsonLine,
   runConformance
 } from './runner'
-import { formatClaimsReport, runClaims } from './claims'
-import { descriptionsProfile, formatSummary, recordsProfile, summarize } from './report'
+import { formatClaimsReport, isSeededTest, runClaims } from './claims'
+import {
+  descriptionsProfile,
+  formatSummary,
+  recordsProfile,
+  seededProfile,
+  summarize
+} from './report'
 import type { ClaimsFile, ConformanceFile } from './types'
-import bundled from '../vectors/v0.13.0.json' with { type: 'json' }
-import bundledClaims from '../claims/v0.13.0.json' with { type: 'json' }
+import bundled from '../vectors/v0.14.0.json' with { type: 'json' }
+import bundledClaims from '../claims/v0.14.0.json' with { type: 'json' }
 
 interface Options {
   readonly vectors?: string
@@ -47,13 +54,15 @@ interface Options {
   readonly level: number | undefined
   readonly records: boolean
   readonly descriptions: boolean
+  readonly seeded: boolean
   readonly json: boolean
   readonly timeout: number
   readonly command: readonly string[]
 }
 
 const USAGE = `Usage: rdn-conformance [--vectors <file>] [--claims <file>] [--no-claims] [--require-claims]
-                      [--level <1-4>] [--records] [--descriptions] [--json] [--timeout <ms>]
+                      [--level <1-4>] [--records] [--descriptions] [--seeded] [--json]
+                      [--timeout <ms>]
                       -- <adapter command...>
 
 Runs the RANDSUM Dice Notation conformance vectors, then the claim tests, against
@@ -96,6 +105,9 @@ function parseArgs(argv: readonly string[]): Options {
   if (!runClaims && flags.includes('--require-claims')) {
     usage('--require-claims needs the claim tests: drop --no-claims')
   }
+  if (!runClaims && flags.includes('--seeded')) {
+    usage('--seeded is checked by claim tests: drop --no-claims')
+  }
   return {
     ...(vectors === undefined ? {} : { vectors }),
     ...(claims === undefined ? {} : { claims }),
@@ -105,6 +117,7 @@ function parseArgs(argv: readonly string[]): Options {
     // Descriptions needs Records (Section 10.9.2), so it claims both
     records: flags.includes('--records') || flags.includes('--descriptions'),
     descriptions: flags.includes('--descriptions'),
+    seeded: flags.includes('--seeded'),
     json: flags.includes('--json'),
     timeout,
     command
@@ -266,7 +279,11 @@ async function main(): Promise<void> {
   }
   const adapter = adapterProcess(options.command, options.timeout)
   const { report, claims, level } = await (async () => {
-    const checks = { records: options.records, descriptions: options.descriptions }
+    const checks = {
+      records: options.records,
+      descriptions: options.descriptions,
+      seeded: options.seeded
+    }
     const report = await runConformance(file, adapter.evaluate, checks)
     const level = options.level ?? Math.max(1, report.highestLevel)
     const claims = options.runClaims
@@ -278,6 +295,9 @@ async function main(): Promise<void> {
     ...(hasRecords(file) ? [recordsProfile(file, report, claims, level, options.records)] : []),
     ...(hasDescriptionsIn(file)
       ? [descriptionsProfile(file, report, claims, level, options.descriptions)]
+      : []),
+    ...(options.runClaims && claimsFile.tests.some(isSeededTest)
+      ? [seededProfile(claims, options.seeded)]
       : [])
   ]
   const summary = summarize(
@@ -295,8 +315,7 @@ async function main(): Promise<void> {
   )
   const vectorsOk = report.levels[(options.level ?? 1) - 1]?.passed === true
   const claimsOk = !options.requireClaims || claims?.passed === true
-  const profileOk =
-    !options.records || summary.profiles.every(p => !p.claimed || p.problems.length === 0)
+  const profileOk = summary.profiles.every(p => !p.claimed || p.problems.length === 0)
   process.exitCode = vectorsOk && claimsOk && profileOk ? 0 : 1
 }
 

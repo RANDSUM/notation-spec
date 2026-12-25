@@ -6,6 +6,7 @@ import {
   recordDifference,
   type VectorRequest
 } from './runner'
+import { chiSquared, MIN_EXPECTED, SIGNIFICANCE } from './stats'
 import type { Claim, ClaimTest, ClaimsFile, ExpectedResult } from './types'
 
 /**
@@ -38,6 +39,8 @@ export interface TestOutcome {
   readonly records?: true
   /** True on a test of the Descriptions profile (a step of its expected records has a `description`). */
   readonly descriptions?: true
+  /** True on a test of the Seeded profile (a `seeded` test, or a distribution test with `seeds`). */
+  readonly seeded?: true
   /**
    * On a Descriptions test run for the Records profile: its outcome with each
    * step's description left out, which the Records profile counts (Section
@@ -57,6 +60,8 @@ export interface ClaimsOptions {
   readonly records?: boolean
   /** Run the Descriptions profile's tests, and the Records profile's (Section 10.9.2). */
   readonly descriptions?: boolean
+  /** Run the Seeded profile's tests (Section 10.9.3). */
+  readonly seeded?: boolean
 }
 
 /**
@@ -110,6 +115,7 @@ const notationOf = (test: ClaimTest): string => test.notation ?? test.notations?
  * them; `seedSides` gives each one's die size where the notation mixes sizes.
  */
 export function requestsFor(test: ClaimTest): readonly VectorRequest[] {
+  if (test.kind === 'distribution' || test.kind === 'seeded') return randomRequests(test)
   const notations = test.notations ?? (test.notation === undefined ? [] : [test.notation])
   const rolls = test.rolls ?? []
   const values = rolls.map(roll => (typeof roll === 'number' ? roll : roll[0]))
@@ -122,6 +128,177 @@ export function requestsFor(test: ClaimTest): readonly VectorRequest[] {
     if (test.kind === 'reject' && test.rolls === undefined) return { id: test.id, notation }
     return { id: test.id, notation, seedRolls: values, ...sides }
   })
+}
+
+/**
+ * The requests of a `distribution` or `seeded` test, each rolled with the
+ * implementation's own random source. With `seeds`, one per seed from 1 (and
+ * seed 1 again last, on a `seeded` test); otherwise `samples` of them with no
+ * seed, so that they check the source an unseeded roll uses.
+ */
+function randomRequests(test: ClaimTest): readonly VectorRequest[] {
+  const notation = test.notation ?? ''
+  if (test.seeds !== undefined) {
+    const seeds = Array.from({ length: test.seeds }, (_, i) => i + 1)
+    return (test.kind === 'seeded' ? [...seeds, 1] : seeds).map(
+      (seed): VectorRequest => ({ id: test.id, notation, random: true, seed })
+    )
+  }
+  return Array.from(
+    { length: test.samples ?? 1 },
+    (): VectorRequest => ({ id: test.id, notation, random: true })
+  )
+}
+
+/** A test of the Seeded profile (Section 10.9.3): a `seeded` test, or a distribution test across seeds. */
+export function isSeededTest(test: ClaimTest): boolean {
+  return test.kind === 'seeded' || test.seeds !== undefined
+}
+
+/** Each response's pools, a repeat's evaluations one after another, or why there are none. */
+function poolsOf(
+  responses: readonly AdapterResponse[]
+): readonly (readonly (number | string)[])[] | string {
+  const pools: (readonly (number | string)[])[] = []
+  for (const response of responses) {
+    if (typeof response.error === 'string') return `expected a result, got error: ${response.error}`
+    const found = Array.isArray(response.results)
+      ? response.results.map(result => result.pool)
+      : [response.pool]
+    for (const pool of found) {
+      if (!Array.isArray(pool)) return `expected a pool array, got ${show(pool)}`
+      pools.push(pool)
+    }
+  }
+  return pools
+}
+
+/** Every ordered selection of `size` distinct items of `items`, joined as keys. */
+function orderings(items: readonly string[], size: number): readonly string[] {
+  if (size === 0) return ['']
+  return items.flatMap(item =>
+    orderings(
+      items.filter(other => other !== item),
+      size - 1
+    ).map(rest => (rest === '' ? item : `${item},${rest}`))
+  )
+}
+
+/** The outcomes a distribution test counts, each with its probability, keyed as `tally` writes them. */
+function outcomesOf(test: ClaimTest): ReadonlyMap<string, number> {
+  const faces = (test.expectFaces ?? []).map(face => JSON.stringify(face))
+  const weights = test.expectWeights ?? faces.map(() => 1)
+  const sum = weights.reduce((a, b) => a + b, 0)
+  const p = new Map(faces.map((face, i) => [face, (weights[i] ?? 0) / sum]))
+  if (test.tally === 'pairs') {
+    return new Map(
+      faces.flatMap(a => faces.map(b => [`${a},${b}`, (p.get(a) ?? 0) * (p.get(b) ?? 0)] as const))
+    )
+  }
+  if (test.tally === 'passes') {
+    const keys = orderings(faces, test.passSize ?? faces.length)
+    return new Map(keys.map(key => [key, 1 / keys.length]))
+  }
+  return p
+}
+
+/** The outcomes `test.tally` reads from `pools`, or why a pool cannot be read. */
+function tallyOf(
+  test: ClaimTest,
+  pools: readonly (readonly (number | string)[])[]
+): readonly string[] | string {
+  const keys = pools.map(pool => pool.map(value => JSON.stringify(value)))
+  if (test.tally === 'passes') {
+    const size = test.passSize ?? test.expectFaces?.length ?? 1
+    const passes: string[] = []
+    for (const pool of keys) {
+      if (pool.length % size !== 0) {
+        return `expected passes of ${size} dice, got a pool of ${pool.length}`
+      }
+      for (const start of Array.from({ length: pool.length / size }, (_, i) => i * size)) {
+        const pass = pool.slice(start, start + size)
+        if (new Set(pass).size !== size) return `a pass repeats a value: [${pass.join(',')}]`
+        passes.push(pass.join(','))
+      }
+    }
+    return passes
+  }
+  const dice = keys.flat()
+  if (test.tally !== 'pairs') return dice
+  return Array.from(
+    { length: Math.floor(dice.length / 2) },
+    (_, i) => `${dice[2 * i]},${dice[2 * i + 1]}`
+  )
+}
+
+/** Why the dice of a `distribution` test do not fit its expected probabilities, or undefined. */
+function distributionFailure(
+  test: ClaimTest,
+  responses: readonly AdapterResponse[]
+): string | undefined {
+  const pools = poolsOf(responses)
+  if (typeof pools === 'string') return pools
+  const faces = test.expectFaces ?? []
+  const stray = pools.flat().find(value => !faces.includes(value))
+  if (stray !== undefined) return `${show(stray)} is not one of the faces ${show(faces)}`
+  const tally = tallyOf(test, pools)
+  if (typeof tally === 'string') return tally
+  const probabilities = outcomesOf(test)
+  const counts = new Map([...probabilities.keys()].map(key => [key, 0]))
+  for (const outcome of tally) counts.set(outcome, (counts.get(outcome) ?? 0) + 1)
+  const keys = [...probabilities.keys()]
+  const expected = keys.map(key => (probabilities.get(key) ?? 0) * tally.length)
+  const fewest = Math.min(...expected)
+  if (fewest < MIN_EXPECTED) {
+    return `${tally.length} outcomes are too few: each is expected at least ${MIN_EXPECTED} times, one only ${fewest.toFixed(1)}`
+  }
+  const observed = keys.map(key => counts.get(key) ?? 0)
+  const fit = chiSquared(observed, expected)
+  if (fit.upper >= SIGNIFICANCE && fit.lower >= SIGNIFICANCE) return undefined
+  // Name the outcome furthest from its expected count
+  const worst = keys.reduce(
+    (best, key, i) => {
+      const z = Math.abs((observed[i] ?? 0) - (expected[i] ?? 0)) / Math.sqrt(expected[i] ?? 1)
+      return z > best.z ? { key, z, i } : best
+    },
+    { key: '', z: -1, i: 0 }
+  )
+  const what = test.tally ?? 'faces'
+  const stat = `chi-squared ${fit.statistic.toFixed(1)} on ${fit.df} degrees of freedom`
+  return fit.upper < SIGNIFICANCE
+    ? `the ${tally.length} ${what} are too far from the expected counts to be random (${stat}, p = ${fit.upper.toExponential(1)}); [${worst.key}] came up ${observed[worst.i]} times, expected ${(expected[worst.i] ?? 0).toFixed(0)}`
+    : `the ${tally.length} ${what} are too close to the expected counts to be random (${stat}, lower tail p = ${fit.lower.toExponential(1)})`
+}
+
+/** What a seeded roll gave, for comparing two: its pool, total, repeated results and record. */
+const seededAnswer = (response: AdapterResponse): string =>
+  JSON.stringify([
+    response.pool ?? null,
+    response.total ?? null,
+    response.results ?? null,
+    response.record ?? null
+  ])
+
+/** Why the rolls of a `seeded` test break Section 10.9.3, or undefined. */
+function seededFailure(test: ClaimTest, responses: readonly AdapterResponse[]): string | undefined {
+  const failed = responses.find(r => typeof r.error === 'string')
+  if (failed !== undefined) return `expected a result, got error: ${failed.error}`
+  const answers = responses.map(seededAnswer)
+  const [first] = responses
+  const again = responses.at(-1)
+  if (first !== undefined && again !== undefined && answers[0] !== answers.at(-1)) {
+    return `seed 1 gave ${answerOf(first)}, and after ${responses.length - 2} other seeds ${answerOf(again)}`
+  }
+  const seen = new Map<string, number>()
+  const perSeed = answers.slice(0, test.seeds ?? answers.length - 1)
+  for (const [i, answer] of perSeed.entries()) {
+    const earlier = seen.get(answer)
+    if (earlier !== undefined) {
+      return `seeds ${earlier + 1} and ${i + 1} gave the same result, ${answerOf(responses[i] ?? {})}`
+    }
+    seen.set(answer, i)
+  }
+  return undefined
 }
 
 function sameValues(a: readonly unknown[], b: readonly unknown[]): boolean {
@@ -267,6 +444,13 @@ export function judgeTest(
   const bad = responses.find(r => r.error !== undefined && typeof r.error !== 'string')
   if (bad !== undefined) return fail(`"error" must be a string, got ${show(bad.error)}`)
   const [first = {}] = responses
+  if (test.kind === 'distribution' || test.kind === 'seeded') {
+    const why =
+      test.kind === 'distribution'
+        ? distributionFailure(test, responses)
+        : seededFailure(test, responses)
+    return why === undefined ? { ...base, status: 'pass' } : fail(why)
+  }
   if (test.kind === 'same') {
     const answers = responses.map(answerOf)
     const rejected = answers[0] === 'an error'
@@ -367,12 +551,18 @@ export async function runClaims(
   for (const test of file.tests) {
     const descriptions = isDescriptionsTest(test)
     const records = isRecordsTest(test)
+    const seeded = isSeededTest(test)
     // A Descriptions test expects a record, so it is a Records test as well
     const profile = {
       ...(records ? { records: true as const } : {}),
-      ...(descriptions ? { descriptions: true as const } : {})
+      ...(descriptions ? { descriptions: true as const } : {}),
+      ...(seeded ? { seeded: true as const } : {})
     }
-    const checked = descriptions ? options.descriptions === true : !records || recordsRun
+    const checked = seeded
+      ? options.seeded === true
+      : descriptions
+        ? options.descriptions === true
+        : !records || recordsRun
     const unchecked = {
       id: test.id,
       kind: test.kind,
@@ -381,9 +571,11 @@ export async function runClaims(
       level: test.conformanceLevel ?? 1,
       required: false,
       status: 'skip' as const,
-      reason: descriptions
-        ? 'a Descriptions profile test: run with --descriptions to check it'
-        : 'a Records profile test: run with --records to check it',
+      reason: seeded
+        ? 'a Seeded profile test: run with --seeded to check it'
+        : descriptions
+          ? 'a Descriptions profile test: run with --descriptions to check it'
+          : 'a Records profile test: run with --records to check it',
       unchecked: true as const,
       ...profile
     }
@@ -464,13 +656,15 @@ export function formatClaimsReport(report: ClaimsReport): string {
   if (skipped.length > 0) {
     lines.push('', `Skipped (report "draws" to run them): ${skipped.join(', ')}`)
   }
-  const unchecked = (profile: 'records' | 'descriptions'): number =>
+  const unchecked = (profile: 'records' | 'descriptions' | 'seeded'): number =>
     report.tests.filter(
       t =>
         t.unchecked === true &&
-        (profile === 'descriptions'
-          ? t.descriptions === true
-          : t.descriptions !== true && t.records === true)
+        (profile === 'seeded'
+          ? t.seeded === true
+          : profile === 'descriptions'
+            ? t.descriptions === true
+            : t.descriptions !== true && t.records === true)
     ).length
   if (unchecked('records') > 0) {
     lines.push(
@@ -482,6 +676,12 @@ export function formatClaimsReport(report: ClaimsReport): string {
     lines.push(
       '',
       `Not checked: ${unchecked('descriptions')} Descriptions profile tests (run with --descriptions to check them)`
+    )
+  }
+  if (unchecked('seeded') > 0) {
+    lines.push(
+      '',
+      `Not checked: ${unchecked('seeded')} Seeded profile tests (run with --seeded to check them)`
     )
   }
   return `${lines.join('\n')}\n`

@@ -30,6 +30,12 @@ export interface VectorRequest {
   readonly seedSides?: readonly number[]
   /** Claim tests only: roll with the implementation's own random source, replaying nothing. */
   readonly random?: true
+  /**
+   * Claim tests only, with `random`: a seed from 0 to 4294967295. An
+   * implementation with the Seeded profile (Section 10.9.3) rolls from it; one
+   * without ignores it.
+   */
+  readonly seed?: number
 }
 
 /**
