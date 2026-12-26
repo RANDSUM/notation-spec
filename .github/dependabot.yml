@@ -1,0 +1,32 @@
+# Dependency updates, weekly, grouped, with a supply-chain cooldown.
+version: 2
+updates:
+  # 'bun', not 'npm': the npm updater cannot write bun.lock, so its pull requests
+  # would fail `bun install --frozen-lockfile` (RANDSUM/randsum found the same).
+  # @randsum/roller is a file: dependency on vendor/roller, refreshed by
+  # `bun run vendor:roller`, so there is nothing here for Dependabot to bump.
+  - package-ecosystem: 'bun'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    # Let new releases bake before adopting them (zizmor's insufficient-cooldown
+    # audit asks for at least 7 days).
+    cooldown:
+      default-days: 7
+    # One pull request a week for every minor and patch bump; majors arrive one
+    # per package, since each may need code changes.
+    groups:
+      minor-patch:
+        update-types: ['minor', 'patch']
+
+  # Actions are pinned to commit SHAs with the full version in the trailing
+  # comment (`# v7.0.1`), which Dependabot rewrites when it bumps the SHA.
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']

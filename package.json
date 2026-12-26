@@ -1,7 +1,7 @@
 {
   "name": "@randsum/notation-spec",
   "description": "The RANDSUM Dice Notation (RDN) specification, its conformance vectors and claim tests, and rdn-conformance, a runner that proves any implementation's conformance level",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "private": false,
   "author": {
     "name": "Alex Jarvis",
@@ -38,7 +38,7 @@
     "claims",
     "lexicon",
     "schema",
-    "examples",
+    "examples/skeleton",
     "LICENSE",
     "README.md"
   ],
@@ -56,6 +56,7 @@
     "@biomejs/biome": "2.6.11",
     "@randsum/roller": "file:./vendor/roller",
     "@types/bun": "1.5.0",
+    "ajv": "8.20.0",
     "bunup": "0.16.32",
     "typescript": "7.1.2"
   },

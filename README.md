@@ -3,10 +3,10 @@
 The specification of the RANDSUM Dice Notation (RDN), a format for dice rolls in tabletop games (`4d6L`, `1d20+5`, `3d6!{>5}`), with its conformance test vectors, a claim test for every checkable claim of the text, and a runner that proves which conformance level an implementation reaches.
 
 - **Read it:** https://notation.randsum.dev/
-- **Version:** 0.14.0 (draft community specification)
-- **Vectors:** [`vectors/v0.14.0.json`](vectors/v0.14.0.json), described by [`schema/conformance.schema.json`](schema/conformance.schema.json)
-- **Claims and claim tests:** [`claims/v0.14.0.json`](claims/v0.14.0.json), described by [`schema/claims.schema.json`](schema/claims.schema.json)
-- **Lexicon:** [`lexicon/v0.14.0.json`](lexicon/v0.14.0.json), described by [`schema/lexicon.schema.json`](schema/lexicon.schema.json): every token of the grammar with its operand (ABNF and a regular expression), feature, level and section, and each modifier's faceted record, as data to generate a lexer from
+- **Version:** RDN 0.15.0 (draft community specification), in the npm package `@randsum/notation-spec` 0.10.1. The two numbers are separate: the package version counts releases of this package (spec revisions, vectors, claim tests and the runner), the RDN version counts versions of the notation. Each package release ships the newest RDN version, with the older ones beside it; `npx @randsum/notation-spec --version` prints both.
+- **Vectors:** [`vectors/v0.15.0.json`](vectors/v0.15.0.json), described by [`schema/conformance.schema.json`](schema/conformance.schema.json)
+- **Claims and claim tests:** [`claims/v0.15.0.json`](claims/v0.15.0.json), described by [`schema/claims.schema.json`](schema/claims.schema.json)
+- **Lexicon:** [`lexicon/v0.15.0.json`](lexicon/v0.15.0.json), described by [`schema/lexicon.schema.json`](schema/lexicon.schema.json): every token of the grammar with its operand (ABNF and a regular expression), feature, level and section, and each modifier's faceted record, as data to generate a lexer from
 - **Badges:** https://notation.randsum.dev/conformance/
 
 | Path | What it is | Licence |
@@ -22,7 +22,7 @@ The specification of the RANDSUM Dice Notation (RDN), a format for dice rolls in
 
 Conformance comes in four levels, each a superset of the one before (spec Section 10): **1 Core**, **2 VTT Baseline**, **3 Extended** and **4 Full**. A level is reached when every vector it requires passes, together with every error vector.
 
-1. Write an adapter: a small program, in your roller's language, that answers the runner over stdin and stdout ([protocol below](#adapter-protocol)). Start from [`examples/skeleton/adapter.py`](examples/skeleton/adapter.py), or read the reference adapter for `@randsum/roller` in [`examples/randsum-roller/`](examples/randsum-roller/).
+1. Write an adapter: a small program, in your roller's language, that answers the runner over stdin and stdout ([protocol below](#adapter-protocol)). Start from [`examples/skeleton/adapter.py`](examples/skeleton/adapter.py), which the npm package ships, or read the reference adapter for `@randsum/roller` in [`examples/randsum-roller/`](examples/randsum-roller/), which lives in this repository only, since it runs against a vendored roller build.
 2. Run the vectors against it (Node.js 18 or later):
 
    ```sh
@@ -32,33 +32,35 @@ Conformance comes in four levels, each a superset of the one before (spec Sectio
 3. The runner prints each level's vector results, then the claim tests, and ends with a report for the level you claim with `--level` (without it, the highest level the vectors reach):
 
    ```
-   Conformance report: RDN 0.14.0 Level 2 (VTT Baseline)
+   rdn-conformance: @randsum/notation-spec 0.10.1, RDN 0.15.0
+   ...
+   Conformance report: RDN 0.15.0 Level 2 (VTT Baseline)
 
      Level                   Status    Vectors               Claim tests
-     1 Core                  required  30/30                 171/171
-     2 VTT Baseline          required  23/23                 146/146
-     3 Extended              beyond    0/42 (42 rejected)    0/263 (263 rejected)
-     4 Full                  beyond    0/38 (38 rejected)    0/256 (256 rejected)
-     Errors                  required  47/47                 377/377
+     1 Core                  required  30/30                 174/189
+     2 VTT Baseline          required  23/23                 147/175
+     3 Extended              beyond    0/42 (42 rejected)    0/298 (268 rejected)
+     4 Full                  beyond    0/38 (38 rejected)    0/325 (301 rejected)
+     Errors                  required  47/47                 392/392
 
      Errors (notation that MUST be rejected) are required at every level. Above
      the claimed level a rejection is allowed; a wrong result is not (Section 10.6).
 
-     20 claims no test can check; state them in your conformance claim:
-       4.1#6    A standard die produces values uniformly distributed over the integers 1 to S inclusive.
+     41 claims no test can check; state them in your conformance claim:
+       9.5#2    An implementation SHOULD reject invalid notation before rolling any die.
        ...
 
-   RDN 0.14.0 Level 2 (VTT Baseline) conformant.
+   RDN 0.15.0 Level 2 (VTT Baseline) conformant.
 
    Badge:
-     [![RDN 0.14.0 Level 2: VTT Baseline](https://notation.randsum.dev/badges/v0.14.0/level-2.svg)](https://notation.randsum.dev/v/0.14.0/#10-conformance-levels)
+     [![RDN 0.15.0 Level 2: VTT Baseline](https://notation.randsum.dev/badges/v0.15.0/level-2.svg)](https://notation.randsum.dev/v/0.15.0/#10-conformance-levels)
    ```
 
-   Below the levels the report lists the spec version's conformance profiles, such as roll records and descriptions: add-ons claimed on top of any level, each with its own vectors and claim tests. A claimed profile that fails fails the claim; one you pass joins it, as in "RDN 0.14.0 Level 2 (VTT Baseline) conformant, with Records". RDN 0.14.0 defines three: Records (Section 10.9.1), checked by `--records`; Descriptions (Section 10.9.2), checked by `--descriptions`; and Seeded (Section 10.9.3), checked by `--seeded`.
+   Below the levels the report lists the spec version's conformance profiles, such as roll records and descriptions: add-ons claimed on top of any level, each with its own vectors and claim tests. A claimed profile that fails fails the claim; one you pass joins it, as in "RDN 0.15.0 Level 2 (VTT Baseline) conformant, with Records". RDN 0.15.0 defines three: Records (Section 10.9.1), checked by `--records`; Descriptions (Section 10.9.2), checked by `--descriptions`; and Seeded (Section 10.9.3), checked by `--seeded`.
 
    Each row of the level table is one layer of the spec: the result vectors and claim tests whose notation uses a feature of that level (Table 10.1), and last the notation every level must reject. When the claim does not hold, the report lists why in place of the badge: required vectors or claim tests that fail, and any vector or test above the level that gave a wrong result rather than an error, since a feature you support beyond your level must behave as specified.
 
-   When the claim does not hold, the report adds a feature table and a partial conformance statement. Each lexicon feature is judged on the vectors and claim tests that use it with nothing but Level 1 arithmetic on standard dice beside it (so a failure is the feature's own), and counted as passed, rejected or wrong. The features that pass all of theirs make the statement, as in "RDN 0.14.0 partially conformant: Plus, Minus, Multiply, Integer Divide". It carries no badge. `--json` gives the same as `summary.features` and `summary.partial`.
+   When the claim does not hold, the report adds a feature table and a partial conformance statement. Each lexicon feature is judged on the vectors and claim tests that use it with nothing but Level 1 arithmetic on standard dice beside it (so a failure is the feature's own), and counted as passed, rejected or wrong. The features that pass all of theirs make the statement, as in "RDN 0.15.0 partially conformant: Plus, Minus, Multiply, Integer Divide". It carries no badge. `--json` gives the same as `summary.features` and `summary.partial`.
 
    No Node.js? Each [release](https://github.com/RANDSUM/notation-spec/releases) carries a standalone `rdn-conformance` binary for Linux and macOS (x64 and arm64) and Windows (x64), with the vectors built in:
 
@@ -71,8 +73,9 @@ Conformance comes in four levels, each a superset of the one before (spec Sectio
 | Option | Meaning |
 | --- | --- |
 | `--level <1-4>` | The level you claim: exit non-zero unless the vectors reach it (default 1), and run the claim tests for it (default: the highest level reached) |
-| `--vectors <file>` | A vectors file other than the bundled latest |
-| `--claims <file>` | A claims file other than the bundled latest |
+| `--vectors <file>` | A vectors file other than the bundled latest. The runner checks its shape first (ids, notations, levels, expected results) and stops with a usage error, naming what is wrong, on a file that is not one |
+| `--claims <file>` | A claims file other than the bundled latest, checked the same way |
+| `--version` | Print the package version and the RDN version it bundles, then exit |
 | `--no-claims` | Run the vectors alone |
 | `--require-claims` | Also exit non-zero unless every claim test the level requires passes, and none above it gives a wrong result |
 | `--json` | Print the full report as JSON, with the final report under `summary` |
@@ -142,7 +145,7 @@ In a claim test's `seedRolls`, the values are one queue in the order the dice ar
 
 ## Claim tests
 
-The vectors decide your level. The claim tests go further: [`claims/v0.14.0.json`](claims/v0.14.0.json) lists every claim the specification makes (each sentence, table row, example line and grammar rule of its normative text, with an id such as `6.5.2#4`), and says how each is checked:
+The vectors decide your level. The claim tests go further: [`claims/v0.15.0.json`](claims/v0.15.0.json) lists every claim the specification makes (each sentence, table row, example line and grammar rule of its normative text, with an id such as `6.5.2#4`), and says how each is checked:
 
 - `test`: one or more claim tests cite it.
 - `declaration`: only the implementation can state it, such as whether its random source is cryptographically secure, or what an API beyond notation does. Its `reason` says what to state.
@@ -154,7 +157,7 @@ Each test cites the claims it checks and is one of six kinds:
 | --- | --- |
 | `roll` | Replaying `rolls` gives each of `expectPool`, `expectTotal`, `expectResults`, `expectPoolSize`, `expectFaces`, `expectDistinct` and `expectDraws` that the test has |
 | `reject` | The notation is rejected, with `rolls` replayed first where the error is found while rolling |
-| `accept` | Rolled at random, the notation gives a result that meets each expectation the test has |
+| `accept` | Rolled at random, the notation gives a result that meets each expectation the test has: `expectPool`, `expectTotal`, `expectPoolSize`, `expectFaces` and `expectDistinct` as for `roll`; `expectPoolSizeRange` and `expectTotalRange`, inclusive `[min, max]` ranges where `null` is no bound; and on a repeated notation `expectResultCount`, the number of results, each of which meets the rest. Every accept test has an expectation, or a `note` saying why acceptance is all its claims say |
 | `same` | Every notation in `notations`, on the same `rolls`, gives the same answer, or all are rejected |
 | `distribution` | Rolled at random `samples` times (or once with each of seeds 1 to `seeds`), the dice fit `expectFaces`, weighted by `expectWeights`, by Pearson's chi-squared test. `tally` says what is counted: each die (`faces`), successive dice two at a time (`pairs`), or each pass of `passSize` draws of a draw die (`passes`) |
 | `seeded` | Rolled with seeds 1 to `seeds` and then seed 1 again, seed 1 gives the same result both times and no two seeds give the same result |
@@ -169,8 +172,8 @@ The runner also has a library API for implementations in JavaScript, which skips
 
 ```ts
 import { formatSummary, runClaims, runConformance, summarize } from '@randsum/notation-spec'
-import vectors from '@randsum/notation-spec/vectors/v0.14.0.json' with { type: 'json' }
-import claims from '@randsum/notation-spec/claims/v0.14.0.json' with { type: 'json' }
+import vectors from '@randsum/notation-spec/vectors/v0.15.0.json' with { type: 'json' }
+import claims from '@randsum/notation-spec/claims/v0.15.0.json' with { type: 'json' }
 
 const evaluate = request => myAdapter(request)
 const report = await runConformance(vectors, evaluate)
@@ -180,7 +183,7 @@ console.log(formatSummary(summarize(vectors, report, claims, claimReport, 2)))
 
 ## Claiming a level
 
-Once the runner's report for your level says it holds, say so in the form "RDN 0.14.0 Level N (Name) conformant", adding ", with Records" when `--records` passes too (", with Records and Descriptions" when `--descriptions` does, and ", with Records, Descriptions and Seeded" when `--seeded` passes beside it), and show that level's badge, linked to the spec. Every badge, with Markdown and HTML to paste, is at https://notation.randsum.dev/conformance/.
+Once the runner's report for your level says it holds, say so in the form "RDN 0.15.0 Level N (Name) conformant", adding ", with Records" when `--records` passes too (", with Records and Descriptions" when `--descriptions` does, and ", with Records, Descriptions and Seeded" when `--seeded` passes beside it), and show that level's badge, linked to the spec. Every badge, with Markdown and HTML to paste, is at https://notation.randsum.dev/conformance/.
 
 ## Versions and changes
 

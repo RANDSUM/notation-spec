@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
 import VECTORS from '../vectors/v0.15.0.json'
+import manifest from '../package.json'
 
 const root = new URL('../', import.meta.url).pathname
 const cli = `${root}dist/cli.js`
@@ -48,6 +49,30 @@ describe('rdn-conformance', () => {
     expect(report).toContain('badges/v0.15.0/level-2.svg')
     expect(out).toContain('claims at Level 2')
     expect(code).toBe(0)
+  })
+
+  test('--version names the package version and the RDN version, and every report starts with both', () => {
+    const banner = `rdn-conformance: @randsum/notation-spec ${manifest.version}, RDN ${VECTORS.specVersion}`
+    const version = run('--version')
+    expect(version.out).toBe(`${banner}\n`)
+    expect(version.code).toBe(0)
+    const report = run(
+      '--level',
+      '1',
+      '--no-claims',
+      '--',
+      'bun',
+      'examples/randsum-roller/adapter.ts'
+    )
+    expect(report.out).toStartWith(`${banner}\n`)
+  })
+
+  test('stops with a usage error on a --vectors or --claims file that is not one', () => {
+    const notVectors = run('--vectors', 'claims/v0.15.0.json', '--no-claims', '--', 'true')
+    expect(notVectors.code).toBe(2)
+    const notClaims = run('--claims', 'vectors/v0.15.0.json', '--', 'true')
+    expect(notClaims.code).toBe(2)
+    expect(run('--vectors', 'README.md', '--', 'true').code).toBe(2)
   })
 
   test('refuses vectors and claims of different spec versions', () => {

@@ -175,6 +175,28 @@
           "type": "integer",
           "minimum": 0
         },
+        "expectPoolSizeRange": {
+          "description": "On an accept test: the pool holds from min to max dice, inclusive; a null max is no upper bound.",
+          "type": "array",
+          "prefixItems": [
+            { "type": "integer", "minimum": 0 },
+            { "type": ["integer", "null"], "minimum": 0 }
+          ],
+          "items": false,
+          "minItems": 2
+        },
+        "expectTotalRange": {
+          "description": "On an accept test: the total lies from min to max, inclusive; null on either side is no bound there.",
+          "type": "array",
+          "prefixItems": [{ "type": ["integer", "null"] }, { "type": ["integer", "null"] }],
+          "items": false,
+          "minItems": 2
+        },
+        "expectResultCount": {
+          "description": "On an accept test of a repeated notation: the number of results, each of which meets the other expect fields.",
+          "type": "integer",
+          "minimum": 1
+        },
         "expectFaces": {
           "type": "array",
           "items": {
