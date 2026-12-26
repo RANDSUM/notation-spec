@@ -19,6 +19,7 @@ jobs:
   check:
     name: check
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,6 +41,7 @@ jobs:
   roller-main:
     name: roller (RANDSUM/randsum main)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,3 +59,43 @@ jobs:
       - run: bun run build
       - name: Every vector and claim test, through the reference adapter
         run: node dist/cli.js --level 4 --require-claims --descriptions --seeded -- bun examples/randsum-roller/adapter.ts
+
+  # A red scheduled roller-main run means spec and roller disagree while nobody
+  # is looking at this repository, so it opens an issue (or comments on the open
+  # one), and a green scheduled run closes it. Pushes and pull requests show
+  # their own result and file nothing.
+  roller-main-report:
+    name: report scheduled roller-main
+    needs: roller-main
+    if: ${{ !cancelled() && github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open, update or close the roller-main issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.roller-main.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: 'roller-main: RANDSUM/randsum main fails the conformance suite'
+        run: |
+          set -euo pipefail
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" \
+            --json number,title --jq "[.[] | select(.title == env.TITLE)][0].number // empty")
+          if [ "$RESULT" = "success" ]; then
+            if [ -n "$open" ]; then
+              gh issue close "$open" --repo "$GITHUB_REPOSITORY" --comment "The scheduled run passes again: $RUN_URL"
+            fi
+          elif [ -n "$open" ]; then
+            gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body "Still failing ($RESULT): $RUN_URL"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "The scheduled roller-main job ended with \`$RESULT\`: the suite fails against @randsum/roller built from RANDSUM/randsum's main. Either roller has not caught up with a spec release, or a roller change breaks the spec. Run: $RUN_URL"
+          fi
+
+  # Static analysis of the workflows: actionlint and zizmor (which reads
+  # .github/zizmor.yml), the shared JRVS.works check RANDSUM/randsum runs too.
+  workflow-lint:
+    permissions:
+      contents: read
+    uses: alxjrvs/ci/.github/workflows/workflow-lint.yml@v1

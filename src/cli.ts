@@ -41,9 +41,19 @@ import {
   seededProfile,
   summarize
 } from './report'
+import { claimsFileProblems, vectorsFileProblems } from './files'
 import type { ClaimsFile, ConformanceFile } from './types'
 import bundled from '../vectors/v0.15.0.json' with { type: 'json' }
 import bundledClaims from '../claims/v0.15.0.json' with { type: 'json' }
+import manifest from '../package.json' with { type: 'json' }
+
+/**
+ * The package version and the RDN version are two numbers: @randsum/notation-spec
+ * 0.10.1 ships RDN 0.15.0. The runner names both.
+ */
+const banner = (specVersion: string): string =>
+  `rdn-conformance: @randsum/notation-spec ${manifest.version}, RDN ${specVersion}`
+const VERSION = banner(bundled.specVersion)
 
 interface Options {
   readonly vectors?: string
@@ -60,7 +70,7 @@ interface Options {
   readonly command: readonly string[]
 }
 
-const USAGE = `Usage: rdn-conformance [--vectors <file>] [--claims <file>] [--no-claims] [--require-claims]
+const USAGE = `Usage: rdn-conformance [--version] [--vectors <file>] [--claims <file>] [--no-claims] [--require-claims]
                       [--level <1-4>] [--records] [--descriptions] [--seeded] [--json]
                       [--timeout <ms>]
                       -- <adapter command...>
@@ -88,7 +98,11 @@ function parseArgs(argv: readonly string[]): Options {
     return next
   }
   if (flags.includes('--help') || flags.includes('-h')) {
-    process.stdout.write(`${USAGE}\n`)
+    process.stdout.write(`${VERSION}\n\n${USAGE}\n`)
+    process.exit(0)
+  }
+  if (flags.includes('--version')) {
+    process.stdout.write(`${VERSION}\n`)
     process.exit(0)
   }
   const levelText = value('--level')
@@ -256,13 +270,35 @@ function adapterProcess(
   return { evaluate, close: () => state.current.close() }
 }
 
+/** A JSON file given on the command line, or a usage error saying what is wrong with it. */
+function readChecked(
+  path: string,
+  flag: string,
+  problemsOf: (value: unknown) => readonly string[]
+): unknown {
+  const parsed = (() => {
+    try {
+      return JSON.parse(readFileSync(path, 'utf8')) as unknown
+    } catch (error) {
+      return usage(`${flag} ${path}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  })()
+  const problems = problemsOf(parsed)
+  if (problems.length > 0) usage(`${flag} ${path} is not a valid file:\n  ${problems.join('\n  ')}`)
+  return parsed
+}
+
 async function main(): Promise<void> {
   const options = parseArgs(process.argv.slice(2))
   const file = (
-    options.vectors === undefined ? bundled : JSON.parse(readFileSync(options.vectors, 'utf8'))
+    options.vectors === undefined
+      ? bundled
+      : readChecked(options.vectors, '--vectors', vectorsFileProblems)
   ) as ConformanceFile
   const claimsFile = (
-    options.claims === undefined ? bundledClaims : JSON.parse(readFileSync(options.claims, 'utf8'))
+    options.claims === undefined
+      ? bundledClaims
+      : readChecked(options.claims, '--claims', claimsFileProblems)
   ) as ClaimsFile
   if (options.records && !hasRecords(file)) {
     usage(`--records needs roll records, and the RDN ${file.specVersion} vectors file has none`)
@@ -311,7 +347,7 @@ async function main(): Promise<void> {
   process.stdout.write(
     options.json
       ? `${JSON.stringify({ ...report, ...(claims === undefined ? {} : { claims }), summary }, null, 2)}\n`
-      : `${formatReport(report)}${claims === undefined ? '' : `\n${formatClaimsReport(claims)}`}\n${formatSummary(summary)}`
+      : `${banner(file.specVersion)}\n\n${formatReport(report)}${claims === undefined ? '' : `\n${formatClaimsReport(claims)}`}\n${formatSummary(summary)}`
   )
   const vectorsOk = report.levels[(options.level ?? 1) - 1]?.passed === true
   const claimsOk = !options.requireClaims || claims?.passed === true

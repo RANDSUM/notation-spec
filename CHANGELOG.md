@@ -1,5 +1,19 @@
 # @randsum/notation-spec
 
+## 0.10.1
+
+### Patch Changes
+
+- Accept tests check their results. 345 of the 349 `accept` claim tests passed on any result, which showed only that the notation was accepted; each now states what the spec text says the result shows: the pool's size or a range of sizes, its faces, distinct values, the total or a range of totals, and for a repeat the number of results (`8DD6` gives 8 values of 1 to 6 totalling 24 to 32, `6DD6` six distinct values totalling 21, `4d6x2x3` six results, `4dF` a total from -4 to 4). `ClaimTest` and the claims schema gain `expectPoolSizeRange`, `expectTotalRange` (inclusive `[min, max]`, `null` for no bound) and `expectResultCount`, which `judgeTest` checks. An accept test with no expectation now fails the package's own tests unless its `note` says why.
+- Claims 13.3#4, 13.3#5, 13.3#9, 13.3#12 and 13.5#3 (rendering, interpolation, display and logging of annotation and face text) are `declaration`, not `test`: no adapter answer can show them. Claim tests 10779 to 10783 still back the other claims they cite.
+- RDN 0.15.0 revision 2: Section 11.5 names `createReplayRandom` and `createSeededRandom`, which `@randsum/roller/random` exports, in place of `createQueueRandom`; Section 8.7's table describes `**N` as a postfix over everything written before it (Section 6.7.6), not as the lowest precedence; Table 8.9.1 lists `/`, which RDN rejects and other tools read as division. The `**N` row is claim 8.7#33, retiring 8.7#14, backed by claim tests 10465, 20026 and 20027. No normative change, and no vector changes.
+- `rdn-conformance --version` prints the package version and the RDN version, and every report starts with both (`rdn-conformance: @randsum/notation-spec 0.10.1, RDN 0.15.0`). A file given with `--vectors` or `--claims` is checked for its shape first, and one that is not a vectors or claims file stops the run with a usage error naming what is wrong.
+- The npm package no longer ships `examples/randsum-roller/`, which imports the runner's source and the vendored roller, neither of which the package holds; `examples/skeleton/` still ships.
+- README.md names RDN 0.15.0 and its files (it named 0.14.0), and explains the package version and the RDN version.
+- The package's tests validate every vectors, claims and lexicon file against its JSON Schema with Ajv (a devDependency).
+- Releases publish with `--ignore-scripts`, after the build, so the full suite does not run again with the publishing token in reach, and check that Node 24's npm is new enough for Trusted Publishing instead of installing a floating npm 11. CI gains a workflow lint (actionlint and zizmor), job timeouts, and an issue opened when the scheduled `roller-main` run fails; the repository gains `SECURITY.md` and Dependabot.
+- `scripts/vendor-roller.ts` refuses a RANDSUM/randsum commit that is not on main (squash merges leave a branch's commits off it, so the recorded commit could not be found), unless `--allow-unmerged` is given, and records the full commit sha.
+
 ## 0.10.0
 
 ### Minor Changes

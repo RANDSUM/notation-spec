@@ -367,6 +367,14 @@ function resultFailure(
   if (test.expectResults !== undefined) {
     return resultsFailure(test.expectResults, response, described)
   }
+  if (test.expectResultCount !== undefined) {
+    if (!Array.isArray(response.results)) {
+      return `expected ${test.expectResultCount} results, got ${show(response.results)}`
+    }
+    if (response.results.length !== test.expectResultCount) {
+      return `expected ${test.expectResultCount} results, got ${response.results.length}`
+    }
+  }
   if (test.kind === 'accept' && Array.isArray(response.results)) {
     // A repeated notation rolled at random: each evaluation meets the expectations.
     const failures = response.results.map((result, i) => {
@@ -394,12 +402,27 @@ function poolFailure(test: ClaimTest, response: AdapterResponse): string | undef
   if (test.expectPoolSize !== undefined && pool.length !== test.expectPoolSize) {
     return `expected ${test.expectPoolSize} dice, got ${show(pool)}`
   }
+  const sizes = test.expectPoolSizeRange
+  if (sizes !== undefined && !within(pool.length, sizes)) {
+    return `expected ${rangeText(sizes)} dice, got ${show(pool)}`
+  }
   const total = response.total ?? null
   if (test.expectTotal !== undefined && total !== test.expectTotal) {
     return `expected total ${show(test.expectTotal)}, got ${show(total)}`
   }
+  const range = test.expectTotalRange
+  if (range !== undefined && (typeof total !== 'number' || !within(total, range))) {
+    return `expected a total of ${rangeText(range)}, got ${show(total)}`
+  }
   return undefined
 }
+
+/** Whether `value` lies in the inclusive range, a null bound being none. */
+const within = (value: number, [min, max]: readonly [number | null, number | null]): boolean =>
+  (min === null || value >= min) && (max === null || value <= max)
+
+const rangeText = ([min, max]: readonly [number | null, number | null]): string =>
+  min === null ? `at most ${max}` : max === null ? `at least ${min}` : `${min} to ${max}`
 
 /** The comparable part of an answer, for `same` tests. */
 function answerOf(response: AdapterResponse): string {

@@ -31,6 +31,7 @@ jobs:
   select:
     name: Select
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: >-
       (github.event.workflow_run.conclusion == 'success' ||
       github.event.workflow_run.conclusion == 'failure') &&
@@ -96,6 +97,7 @@ jobs:
     needs: select
     if: needs.select.outputs.publish == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: npm
     permissions:
       contents: read
@@ -114,15 +116,27 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
       - run: bun install --frozen-lockfile
       - run: bun run build
-      # Trusted Publishing needs npm 11.5 or later.
-      - run: npm install -g npm@11
-      - run: npm publish --provenance --access public
+      # Trusted Publishing needs npm 11.5.1 or later, which Node 24 bundles, so no
+      # npm is installed here; fail loudly if a Node 24 release ever ships less.
+      - name: npm is new enough for Trusted Publishing
+        run: |
+          set -euo pipefail
+          version=$(npm --version)
+          if [ "$(printf '%s\n' 11.5.1 "$version" | sort -V | head -1)" != 11.5.1 ]; then
+            echo "::error::npm $version is older than 11.5.1, the Trusted Publishing minimum"
+            exit 1
+          fi
+      # --ignore-scripts: CI's check job already ran `bun run check` on this commit,
+      # and the build ran just above. prepublishOnly would run the whole suite
+      # again, statistical tests included, with the publishing token in reach.
+      - run: npm publish --provenance --access public --ignore-scripts
 
   tag:
     name: Tag the spec revision
     needs: select
     if: needs.select.outputs.tag != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write # the tag and its release
     env:

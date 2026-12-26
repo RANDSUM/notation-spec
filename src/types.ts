@@ -201,6 +201,12 @@ export interface ClaimTest {
   readonly expectTotal?: number | null
   readonly expectResults?: readonly ExpectedResult[]
   readonly expectPoolSize?: number
+  /** The pool holds from `min` to `max` dice, inclusive; `max` null: no upper bound. */
+  readonly expectPoolSizeRange?: readonly [number, number | null]
+  /** The total lies from `min` to `max`, inclusive; null on either side: no bound there. */
+  readonly expectTotalRange?: readonly [number | null, number | null]
+  /** A repeated notation gives this many results (Section 6.8.3), each meeting the other `expect*` fields. */
+  readonly expectResultCount?: number
   /** Every value in the pool is one of these. */
   readonly expectFaces?: readonly (number | string)[]
   /** No two dice in the pool show the same value. */

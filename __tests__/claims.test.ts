@@ -109,6 +109,24 @@ describe('claim tests are well formed', () => {
     }
   )
 
+  // An accept test with no expectation passes on any result, so it checks only
+  // that the notation is accepted. That is sometimes all a claim says, and then
+  // the test's note says so.
+  test('every accept test expects something of its result, or its note says why not', () => {
+    const bare = CLAIMS.tests
+      .filter(
+        t =>
+          t.kind === 'accept' &&
+          !Object.keys(t).some(key => key.startsWith('expect')) &&
+          (t.note ?? '').trim() === ''
+      )
+      .map(t => `${t.id} ${t.notation}`)
+    expect(
+      bare,
+      'Add expectPoolSize, expectFaces, expectTotalRange or the like, derived from the spec text'
+    ).toEqual([])
+  })
+
   // A dependency-free check that the file uses only the fields the schema names.
   test('every field is one the schema names', () => {
     Object.keys(CLAIMS).forEach(key => expect(schema.properties).toHaveProperty(key))
@@ -374,6 +392,38 @@ describe('judgeTest', () => {
     const ok = { pool: [1, 2], total: 3 }
     expect(judgeTest(t, [{ results: [ok, ok] }]).status).toBe('pass')
     expect(judgeTest(t, [{ results: [ok, { pool: [1], total: 1 }] }]).status).toBe('fail')
+  })
+
+  test('an accept test checks the number of results of a repeat', () => {
+    const t: ClaimTest = {
+      id: 10006,
+      claims: ['6.8.3#10'],
+      kind: 'accept',
+      notation: '2d6x2x3',
+      expectResultCount: 6
+    }
+    const ok = { pool: [1, 2], total: 3 }
+    expect(judgeTest(t, [{ results: Array(6).fill(ok) }]).status).toBe('pass')
+    expect(judgeTest(t, [{ results: [ok, ok] }]).reason).toBe('expected 6 results, got 2')
+    expect(judgeTest(t, [{ pool: [1, 2], total: 3 }]).status).toBe('fail')
+  })
+
+  test('an accept test checks the pool size and total against their ranges', () => {
+    const t: ClaimTest = {
+      id: 10007,
+      claims: ['4.5.2#6'],
+      kind: 'accept',
+      notation: '4d6!',
+      expectPoolSizeRange: [4, null],
+      expectTotalRange: [4, 8]
+    }
+    expect(judgeTest(t, [{ pool: [1, 1, 1, 1], total: 4 }]).status).toBe('pass')
+    expect(judgeTest(t, [{ pool: [1, 1, 6, 1, 1], total: 10 }]).reason).toContain('4 to 8')
+    expect(judgeTest(t, [{ pool: [1, 1, 1], total: 3 }]).reason).toContain('at least 4 dice')
+    expect(judgeTest(t, [{ pool: [1, 1, 1, 1], total: null }]).status).toBe('fail')
+    const below: ClaimTest = { ...t, expectPoolSizeRange: [0, 1], expectTotalRange: [null, 0] }
+    expect(judgeTest(below, [{ pool: [], total: 0 }]).status).toBe('pass')
+    expect(judgeTest(below, [{ pool: [2], total: 2 }]).reason).toContain('at most 0')
   })
 })
 
