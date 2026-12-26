@@ -48,7 +48,7 @@ declare function createSeededRandom(seed: number): RandomFn;
 * `roll(notation, { randomFn: createReplayRandom(result.draws) })` repeats it.
 * A draw dice shuffle asks for no die, so it cannot be replayed.
 *
-* @throws Error when the queue runs out, a value is not a face of its die, or a
+* @throws RollError when the queue runs out, a value is not a face of its die, or a
 *   draw names no die
 */
 declare function createReplayRandom(values: readonly number[]): RandomFn;

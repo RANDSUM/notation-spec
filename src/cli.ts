@@ -49,7 +49,7 @@ import manifest from '../package.json' with { type: 'json' }
 
 /**
  * The package version and the RDN version are two numbers: @randsum/notation-spec
- * 0.10.1 ships RDN 0.15.0. The runner names both.
+ * 0.10.2 ships RDN 0.15.0. The runner names both.
  */
 const banner = (specVersion: string): string =>
   `rdn-conformance: @randsum/notation-spec ${manifest.version}, RDN ${specVersion}`

@@ -167,7 +167,6 @@ type GeometricDieNotation = `${"g" | "G"}${number}` | `${number}${"g" | "G"}${nu
 * ```ts
 * roll(20)              // number - d20
 * roll("4d6L")          // notation string
-* roll({ sides: 6, quantity: 4 })  // options object
 * roll("d%")            // percentile (1d100)
 * roll("4dF")           // four Fate/Fudge dice
 * roll("z6")            // zero-bias d6 (0-5)
@@ -309,14 +308,21 @@ interface RollRecord<T = string> {
 	initialRolls: number[];
 	/** What happened, step by step: the dice as rolled, each modifier, then the arithmetic */
 	steps: RollStep[];
-	/** Total including arithmetic modifiers */
-	appliedTotal: number;
+	/**
+	* Its total with its sign applied (negative when `parameters.arithmetic` is
+	* `'subtract'`), or null for dice with string faces, which have no total
+	* (RDN Section 4.2)
+	*/
+	appliedTotal: number | null;
 	/** Custom face results (for non-numeric dice) */
 	customResults?: T[];
 	/** Annotation label (e.g., "fire" from [fire]) */
 	label?: string;
-	/** Final total for this roll */
-	total: number;
+	/**
+	* This die expression's total, its own arithmetic included, or null for dice
+	* with string faces, which have no total (RDN Section 4.2)
+	*/
+	total: number | null;
 }
 /**
 * The faces shown, for a die with words on it (`2d{fire,ice}`), or `undefined`
