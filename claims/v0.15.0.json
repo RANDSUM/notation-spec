@@ -8821,7 +8821,8 @@
       "conformanceLevel": 3,
       "notation": "2d{1,2,3}H",
       "expectPoolSize": 1,
-      "expectFaces": [1, 2, 3]
+      "expectFaces": [1, 2, 3],
+      "expectTotalRange": [1, 3]
     },
     {
       "id": 10199,
@@ -8933,7 +8934,8 @@
       "kind": "accept",
       "conformanceLevel": 4,
       "notation": "d{1,2,3}!!{3}",
-      "expectPoolSize": 1
+      "expectPoolSize": 1,
+      "expectTotalRange": [1, null]
     },
     {
       "id": 10214,
@@ -17112,7 +17114,8 @@
       "conformanceLevel": 3,
       "notation": "d{1,2,3}",
       "expectPoolSize": 1,
-      "expectFaces": [1, 2, 3]
+      "expectFaces": [1, 2, 3],
+      "expectTotalRange": [1, 3]
     },
     {
       "id": 19061,
@@ -21950,6 +21953,26 @@
       "expectPoolSizeRange": [4, 8],
       "expectFaces": [1, 2, 3, 4, 5, 6],
       "expectTotalRange": [4, 48]
+    },
+    {
+      "id": 11117,
+      "claims": ["4.2#10", "4.6#9"],
+      "kind": "roll",
+      "conformanceLevel": 3,
+      "notation": "2d{1,2,3}H",
+      "rolls": [3, 1],
+      "expectPool": [1],
+      "expectTotal": 1
+    },
+    {
+      "id": 11118,
+      "claims": ["4.2#10", "8.7#30"],
+      "kind": "roll",
+      "conformanceLevel": 3,
+      "notation": "2d{-2,0,5}+3",
+      "rolls": [3, 1],
+      "expectPool": [5, -2],
+      "expectTotal": 6
     }
   ]
 }

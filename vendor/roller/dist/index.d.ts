@@ -334,7 +334,6 @@ type GeometricDieNotation = `${"g" | "G"}${number}` | `${number}${"g" | "G"}${nu
 * ```ts
 * roll(20)              // number - d20
 * roll("4d6L")          // notation string
-* roll({ sides: 6, quantity: 4 })  // options object
 * roll("d%")            // percentile (1d100)
 * roll("4dF")           // four Fate/Fudge dice
 * roll("z6")            // zero-bias d6 (0-5)
@@ -370,8 +369,8 @@ type RandomFn = (die?: RandomDie) => number;
 interface RollConfig {
 	/**
 	* Custom random function (default: Math.random). Every call must return a
-	* number in [0, 1), as Math.random does. The roller does not check: a value
-	* outside that range yields faces the die does not have (a d6 showing 31).
+	* number in [0, 1), as Math.random does; `roll()` throws a `RollError` on a
+	* value outside that range.
 	*/
 	randomFn?: RandomFn;
 }
@@ -537,14 +536,21 @@ interface RollRecord<T = string> {
 	initialRolls: number[];
 	/** What happened, step by step: the dice as rolled, each modifier, then the arithmetic */
 	steps: RollStep[];
-	/** Total including arithmetic modifiers */
-	appliedTotal: number;
+	/**
+	* Its total with its sign applied (negative when `parameters.arithmetic` is
+	* `'subtract'`), or null for dice with string faces, which have no total
+	* (RDN Section 4.2)
+	*/
+	appliedTotal: number | null;
 	/** Custom face results (for non-numeric dice) */
 	customResults?: T[];
 	/** Annotation label (e.g., "fire" from [fire]) */
 	label?: string;
-	/** Final total for this roll */
-	total: number;
+	/**
+	* This die expression's total, its own arithmetic included, or null for dice
+	* with string faces, which have no total (RDN Section 4.2)
+	*/
+	total: number | null;
 }
 /**
 * Result from the roll() function.
@@ -562,7 +568,14 @@ interface RollRecord<T = string> {
 * ```
 */
 interface RollerRollResult<T = string> {
-	/** Individual roll records */
+	/**
+	* One record per die expression, in notation order. Each holds its own dice
+	* and the arithmetic written on it alone, and `parameters.arithmetic` gives
+	* its sign. For a plain signed sum (`1d8-1d4+2`) the records' `appliedTotal`s
+	* add up to `total`; arithmetic between die expressions (`1d6*1d6`,
+	* `(1d8+4)*2`, a pool group) is not in `rolls`, only in `expressions`, which
+	* is the complete record of how the total was reached.
+	*/
 	rolls: RollRecord<T>[];
 	/**
 	* Aggregate values — a flat array of individual die results.
@@ -571,8 +584,12 @@ interface RollerRollResult<T = string> {
 	* pools (`sides: T[]`) contribute their actual face values (`T`).
 	*/
 	values: (number | T)[];
-	/** Combined total of all rolls */
-	total: number;
+	/**
+	* Combined total of all rolls, or null when the dice have string faces
+	* (`2d{hit,miss}`): string faces have no sum, so they report no total
+	* (RDN Section 4.2). Read the faces from `values`.
+	*/
+	total: number | null;
 	/**
 	* The face each die landed on, in the order drawn, explosions and rerolls
 	* included. `roll(sameNotation, { randomFn: createReplayRandom(draws) })`
@@ -593,7 +610,7 @@ interface RollerRollResult<T = string> {
 	evaluations?: {
 		readonly rolls: RollRecord<T>[];
 		readonly expression: RollExpression;
-		readonly total: number;
+		readonly total: number | null;
 	}[];
 }
 /**
@@ -611,7 +628,10 @@ interface RollerRollResult<T = string> {
 *
 * @param args - One or more roll arguments (notation strings or numbers),
 *               optionally followed by a RollConfig object
-* @returns Roll result containing individual rolls, total, values array, and error (if any)
+* @returns The roll's records, values, total (null for string faces), draws and expressions
+* @throws NotationParseError for invalid notation, ValidationError for no
+*   argument or an argument that is neither notation nor a whole number of
+*   sides, RollError for a failure only rolling shows
 *
 * @example Number (1 die, sides = number)
 * ```ts
@@ -642,6 +662,7 @@ interface RollerRollResult<T = string> {
 * ```ts
 * const result = roll('4d{hit,miss,miss}')
 * result.values // => ["hit", "miss", "miss", "hit"] - the faces themselves
+* result.total  // => null - string faces have no total (RDN 4.2)
 * ```
 *
 * @example With custom RNG
@@ -671,12 +692,13 @@ interface RollerRollResult<T = string> {
 * try {
 *   const result = roll("invalid notation")
 * } catch (e) {
-*   e.message // => "Invalid dice notation: ..."
+*   e // => NotationParseError
+*   e.message // => 'Invalid notation "invalid notation": Unexpected "i" at position 0'
 * }
 * ```
 */
-declare function roll<T = string>(...args: RollArgument<T>[]): RollerRollResult<T>;
-declare function roll<T = string>(...args: [...RollArgument<T>[], RollConfig]): RollerRollResult<T>;
+declare function roll<T = string>(...args: [RollArgument<T>, ...RollArgument<T>[]]): RollerRollResult<T>;
+declare function roll<T = string>(...args: [RollArgument<T>, ...RollArgument<T>[], RollConfig]): RollerRollResult<T>;
 /** The RDN faceted category of a modifier (Appendix C). */
 type ModifierCategory = "Order" | "Clamp" | "Map" | "Filter" | "Substitute" | "Generate" | "Accumulate" | "Scale" | "Reinterpret" | "Dispatch";
 /** Validates notation without rolling: valid means `roll()` rolls it. */

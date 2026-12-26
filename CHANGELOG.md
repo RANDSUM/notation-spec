@@ -1,5 +1,14 @@
 # @randsum/notation-spec
 
+## 0.10.2
+
+### Patch Changes
+
+- The reference adapter (`examples/randsum-roller/evaluate.ts`) reports every field as `roll()` returns it. It answered `total: null` for any die with string faces whatever the roller returned, which hid a roller that summed them against Section 4.2; it now sends the roller's own total, and fails a roller that gives anything but a number or `null`. Only the roller's own errors (`RandsumError`) answer as a rejection: any other exception, and any result it cannot map (a record naming no pool, a face position past the faces, a modifier with no spec name, a missing or extra expression), throws, so the runner fails that request rather than counting a crash as a rejected notation. It no longer supplies a pool group's first description when the roller gives none, and a replay that runs short, or draws a value that is no face of its die, is told apart by the random source itself rather than by the error's wording.
+- `examples/skeleton/adapter.py` asks adapters to do the same: report what the roller returned and nothing it did not, and answer `error` only for a rejection.
+- Claim tests 10198 (`2d{1,2,3}H`) and 19060 (`d{1,2,3}`) expect a total from 1 to 3, and 10213 (`d{1,2,3}!!{3}`) a total of at least 1: numeric faces sum like any die's (4.2#10). New claim tests 11117 (`2d{1,2,3}H`) and 11118 (`2d{-2,0,5}+3`) pin the totals of numeric faces under a modifier and under arithmetic.
+- `vendor/roller` moves to RANDSUM/randsum a38edb9 (the roller 11.0.0 changes), whose `total` is `null` for string faces.
+
 ## 0.10.1
 
 ### Patch Changes

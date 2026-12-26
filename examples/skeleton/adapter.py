@@ -15,6 +15,12 @@ Seeded profile (roll from it, or ignore it); "seedSides" gives each seed
 value's die size; and "draws" in your answer says how many values you drew. A notation
 above the level you claim may be answered with an error: the runner reports
 it as unsupported, not as a failure.
+
+Report what your roller returned, field by field, and nothing it did not: no
+total filled in or replaced (string faces have none, so send "total": null
+only when your roller gives none), no default for a missing value. Answer
+"error" only when your roller rejects the notation; let any other exception
+end the adapter, and the runner fails that request and restarts it.
 """
 import json
 import sys
