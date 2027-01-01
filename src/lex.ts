@@ -4,8 +4,8 @@
  * implementation to generate its own lexer; the claims file uses it to give each
  * claim test the conformance level of the features it exercises.
  */
-import current from '../lexicon/v0.15.0.json'
-import next from '../lexicon/v1.0.0.json'
+import previous from '../lexicon/v0.15.0.json'
+import current from '../lexicon/v1.0.0.json'
 
 /** The shape of a lexicon file that a lexer is built from. */
 export interface Lexicon {
@@ -198,10 +198,12 @@ export function createLexer(lexicon: Lexicon): Lexer {
   return { version: lexicon.specVersion, tokens: TOKENS, lex, levelOf, testLevel, profilesOf }
 }
 
-/** The lexer of the newest published spec version. */
+/** The lexer of the newest spec version, RDN 1.0.0. */
 export const LEXER: Lexer = createLexer(current)
-/** The lexer of the RDN 1.0.0 draft. */
-export const LEXER_1_0: Lexer = createLexer(next)
+/** The lexer of RDN 0.15.0, for its vectors and claims files. */
+export const LEXER_0_15: Lexer = createLexer(previous)
+/** Every lexer, newest first: a file is read with the one for its `specVersion`. */
+export const LEXERS: readonly Lexer[] = [LEXER, LEXER_0_15]
 
 /** The spec version the lexicon is for. */
 export const LEXICON_VERSION: string = LEXER.version

@@ -20,7 +20,8 @@ import { levelOf, testLevel } from '../src/lex'
 import type { ClaimTest, ClaimsFile } from '../src/types'
 import schema from '../schema/claims.schema.json'
 import { extractClaims } from '../scripts/claims-extract'
-import file from '../claims/v0.15.0.json'
+import file from '../claims/v1.0.0.json'
+import previous from '../claims/v0.15.0.json'
 
 const CLAIMS = file as ClaimsFile
 const SYNC = 'bun scripts/claims-sync.ts'
@@ -28,18 +29,31 @@ const sectionOfId = (id: string): string => id.slice(0, id.lastIndexOf('#'))
 const ids = new Set(CLAIMS.claims.map(c => c.id))
 const cited = new Set(CLAIMS.tests.flatMap(t => t.claims))
 
-describe('claims/v0.15.0.json lists every claim of the spec', () => {
+// RDN 0.15.0's claims file stays in the package, held to its own text. The
+// 1.0.0 file, whose claims span the core and RDN Conformance, is held to them
+// in ./rdn-1.0.test.ts; the rest of this file runs it through the reference adapter.
+describe('claims/v0.15.0.json lists every claim of its spec', () => {
+  const OLD = previous as ClaimsFile
+  const oldIds = new Set(OLD.claims.map(c => c.id))
+
   test('the claims are the spec text, in order', () => {
-    const spec = readFileSync(join(import.meta.dir, '..', String(CLAIMS.spec)), 'utf8')
+    const spec = readFileSync(join(import.meta.dir, '..', String(OLD.spec)), 'utf8')
     const fromSpec = extractClaims(spec).map(c => `${c.section}  ${c.text}`)
-    const fromFile = CLAIMS.claims.map(c => `${sectionOfId(c.id)}  ${c.text}`)
+    const fromFile = OLD.claims.map(c => `${sectionOfId(c.id)}  ${c.text}`)
     expect(fromFile, `The spec text changed: run ${SYNC}`).toEqual(fromSpec)
   })
 
   test('it is the spec version the vectors are', () => {
-    expect(CLAIMS.spec).toBe(`spec/v${CLAIMS.specVersion}.md`)
+    expect(OLD.spec).toBe(`spec/v${OLD.specVersion}.md`)
   })
 
+  test('claim ids are unique, and none reuses a retired id', () => {
+    expect(oldIds.size).toBe(OLD.claims.length)
+    expect(OLD.retired.filter(id => oldIds.has(id))).toEqual([])
+  })
+})
+
+describe('claims/v1.0.0.json ids', () => {
   test('claim ids are unique, and none reuses a retired id', () => {
     expect(ids.size).toBe(CLAIMS.claims.length)
     expect(CLAIMS.retired.filter(id => ids.has(id))).toEqual([])
@@ -157,7 +171,7 @@ describe('@randsum/roller passes every claim test through the reference adapter'
 
 const rollTest = (over: Partial<ClaimTest> = {}): ClaimTest => ({
   id: 10001,
-  claims: ['6.5.6#1'],
+  claims: ['8.7.1#2'],
   kind: 'roll',
   notation: '3d6!',
   rolls: [6, 4, 6, 2, 3],
@@ -259,7 +273,7 @@ describe('Records profile tests (spec Section 10.9.1)', () => {
     const checked = await runClaims(file, () => ({ pool: [6, 2], total: 8 }), 4, { records: true })
     expect(checked.tests[0]?.status).toBe('fail')
     expect(checked.passed).toBe(false)
-    expect(report.claims.find(c => c.id === '6.5.6#1')?.status).toBe('unchecked')
+    expect(report.claims.find(c => c.id === '8.7.1#2')?.status).toBe('unchecked')
   })
 
   test('with --records alone, a Descriptions test still checks its record for the Records profile', async () => {
@@ -301,7 +315,7 @@ describe('Records profile tests (spec Section 10.9.1)', () => {
   test('a claim cited by a checked test as well passes on that test alone', async () => {
     const file = { ...CLAIMS, tests: [recordTest, { ...rollTest(), id: 10002 }] }
     const report = await runClaims(file, () => ({ pool: [6, 4, 6, 2, 3], total: 21 }))
-    expect(report.claims.find(c => c.id === '6.5.6#1')?.status).toBe('pass')
+    expect(report.claims.find(c => c.id === '8.7.1#2')?.status).toBe('pass')
     expect(report.passed).toBe(true)
   })
 })

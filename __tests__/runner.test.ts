@@ -14,7 +14,7 @@ import {
   runConformance
 } from '../src/runner'
 import type { ConformanceFile, ConformanceVector, RollRecordJson } from '../src/types'
-import file from '../vectors/v0.15.0.json'
+import file from '../vectors/v1.0.0.json'
 import file1 from '../vectors/v1.0.0.json'
 
 const CONFORMANCE_FILE = file as ConformanceFile
@@ -48,7 +48,7 @@ describe('@randsum/roller through the reference adapter', () => {
     expect(report.highestLevel).toBe(4)
     expect(report.records?.failing).toEqual([])
     expect(report.records?.passed).toBe(true)
-    expect(formatReport(report)).toMatch(/Records profile +pass +130 records/)
+    expect(formatReport(report)).toMatch(/Records profile +pass +122 records/)
   })
 })
 
@@ -148,7 +148,7 @@ describe('the Records profile (Section 10.9.1)', () => {
     // Vector 55 is a Level 2 vector, so the profile still holds at Level 1
     expect(vector(55).conformanceLevel).toBe(2)
     expect(report.records?.level).toBe(1)
-    expect(formatReport(report)).toMatch(/Records profile +FAIL +1 of 130 failing/)
+    expect(formatReport(report)).toMatch(/Records profile +FAIL +1 of 122 failing/)
     expect(recordsProfile(file as ConformanceFile, report, undefined, 1, true).problems).toEqual([])
     expect(recordsProfile(file as ConformanceFile, report, undefined, 2, true).problems).toEqual([
       '1 records do not match: #55'
@@ -166,7 +166,7 @@ describe('the Descriptions profile (Section 10.9.2)', () => {
     expect(report.records?.passed).toBe(true)
     expect(report.descriptions?.failing).toEqual([])
     expect(report.descriptions?.passed).toBe(true)
-    expect(formatReport(report)).toMatch(/Descriptions profile +pass +130 records/)
+    expect(formatReport(report)).toMatch(/Descriptions profile +pass +122 records/)
     expect(hasDescriptionsIn(CONFORMANCE_FILE)).toBe(true)
   })
 

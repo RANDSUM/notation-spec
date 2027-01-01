@@ -1,4 +1,4 @@
-import { LEVELS, requiredIds, spellingClaimed } from './levels'
+import { LEVELS, requiredIds, sectionsOf, spellingClaimed } from './levels'
 import type {
   ConformanceFile,
   ConformanceVector,
@@ -594,8 +594,8 @@ export function badgeMarkdown(specVersion: string, level: number): string {
   if (name === undefined) throw new RangeError(`There is no conformance level ${level}`)
   const src = `https://notation.randsum.dev/badges/v${specVersion}/level-${level}.svg`
   const alt = `RDN ${specVersion} Level ${level}: ${name}`
-  // Linked to this version of the spec, as Section 10.7 asks.
-  return `[![${alt}](${src})](https://notation.randsum.dev/v/${specVersion}/#10-conformance-levels)`
+  // Linked to this version's conformance levels, as the spec asks.
+  return `[![${alt}](${src})](https://notation.randsum.dev/v/${specVersion}/${sectionsOf(specVersion).levelsAnchor})`
 }
 
 /**
@@ -666,7 +666,10 @@ export function formatReport(report: ConformanceReport): string {
   }
   const relaxed = report.outcomes.filter(o => o.unseeded === true).map(o => `#${o.id}`)
   if (relaxed.length > 0) {
-    lines.push('', `Passed without replaying the seed (Section 11.3): ${relaxed.join(', ')}`)
+    lines.push(
+      '',
+      `Passed without replaying the seed (${sectionsOf(report.specVersion).comparing}): ${relaxed.join(', ')}`
+    )
   }
   return `${lines.join('\n')}\n`
 }

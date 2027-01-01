@@ -1,5 +1,14 @@
 # @randsum/notation-spec
 
+## 0.12.0
+
+### Minor Changes
+
+- RDN 1.0.0 is the newest version: the runner bundles its vectors and claims, so `rdn-conformance` with no `--vectors` or `--claims` runs 1.0.0. The 0.15.0 files stay in the package; `--vectors vectors/v0.15.0.json --claims claims/v0.15.0.json` runs them. `LEXER` is 1.0.0's lexer, `LEXER_0_15` reads 0.15.0 files, and `LEXERS` holds both (`LEXER_1_0` is gone).
+- The reference roller (`vendor/roller/`) is RANDSUM/randsum@04dc9f8, `@randsum/roller` implementing RDN 1.0.0, and passes Level 4 with Records, Descriptions, Seeded and every spelling profile. Its adapter gives `function` record nodes and no `multiplyTotal`.
+- Reports cite the sections of the version they run: for 1.0.0 the badge links to `#11-conformance-levels`, and the notes cite RDN Conformance Sections C2 and C4 (0.15.0 keeps Sections 10 and 11.3). The report's tables are two characters wider, so `rpg-dice-roller spellings` no longer runs into its status.
+- CI's `roller-main` job claims every spelling profile too.
+
 ## 0.11.3
 
 ### Patch Changes

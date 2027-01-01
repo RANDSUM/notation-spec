@@ -6,13 +6,13 @@
  */
 import { describe, expect, test } from 'bun:test'
 import { evaluate } from '../examples/randsum-roller/evaluate'
-import { LEXER_1_0, lex } from '../src/lex'
+import { LEXER, lex } from '../src/lex'
 import { runClaims } from '../src/claims'
 import { formatSummary, summarize } from '../src/report'
 import { type Evaluate, runConformance } from '../src/runner'
 import type { ClaimsFile, ConformanceFile } from '../src/types'
-import claimsJson from '../claims/v0.15.0.json'
-import vectorsJson from '../vectors/v0.15.0.json'
+import claimsJson from '../claims/v1.0.0.json'
+import vectorsJson from '../vectors/v1.0.0.json'
 import vectors1 from '../vectors/v1.0.0.json'
 
 const VECTORS = vectorsJson as ConformanceFile
@@ -84,7 +84,7 @@ describe('partial conformance', () => {
     // The vectors' own answers, refusing every notation that uses Keep.
     const oracle: Evaluate = request => {
       const v = file.vectors.find(x => x.id === request.id)
-      const tokens = LEXER_1_0.lex(request.notation)
+      const tokens = LEXER.lex(request.notation)
       if (v === undefined || v.expectedError === true) return { id: request.id, error: 'invalid' }
       if (typeof tokens === 'number' || tokens.some(t => t.feature === 'Keep'))
         return { id: request.id, error: 'not supported' }
