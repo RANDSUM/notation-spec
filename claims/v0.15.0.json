@@ -778,8 +778,8 @@
       "check": "test"
     },
     {
-      "id": "4.2#10",
-      "text": "When every face is an integer (optionally negative), the faces are numeric and the die sums like any other.",
+      "id": "4.2#13",
+      "text": "When every face is an integer, written as an optional `-` and then one or more digits (`d{-1,01,2}`; `+1` is not an integer face), the faces are numeric and the die sums like any other.",
       "check": "test"
     },
     {
@@ -788,10 +788,9 @@
       "check": "test"
     },
     {
-      "id": "4.2#12",
-      "text": "What a modifier does to a die with string faces is implementation-defined in this version.",
-      "check": "declaration",
-      "reason": "Implementation-defined: the implementation states its choice."
+      "id": "4.2#14",
+      "text": "A die with string faces takes no modifier: `2d{a,b}L` and `2d{a,b}s` MUST be rejected.",
+      "check": "test"
     },
     {
       "id": "4.3#1",
@@ -981,8 +980,8 @@
       "check": "test"
     },
     {
-      "id": "4.5.4#4",
-      "text": "A call, `c` or `cN` written after a coin, counts the coins that show N: `c1` counts heads, `c0` tails, and `c` alone is `c1`.",
+      "id": "4.5.4#8",
+      "text": "A call, `c` or `cN` written after a coin, counts the coins that show N: `c1` counts heads, `c0` tails, and `c` alone is `c1`; a call on a value a coin never shows (`4dcc2`) is valid and counts 0.",
       "check": "test"
     },
     {
@@ -1072,8 +1071,8 @@
       "check": "test"
     },
     {
-      "id": "5#1",
-      "text": "Condition expressions are a shared sub-grammar used by Cap, Drop, Reroll, Count, and the conditional forms of Explode, Compound and Penetrate.",
+      "id": "5#3",
+      "text": "Condition expressions are a shared sub-grammar used by Cap, Drop, Reroll, Reroll Once, Count and its aliases (Subtract Failures, Deduct Failures, and Count on a pool group), and the conditional forms of Explode, Explode Once, Explode Limit, Compound and Penetrate.",
       "check": "test"
     },
     {
@@ -1167,18 +1166,18 @@
       "check": "test"
     },
     {
-      "id": "5.3#4",
-      "text": "| **Reroll** | Exact match: reroll dice showing exactly N. Equivalent to `=N`. |",
+      "id": "5.3#7",
+      "text": "| **Reroll**, **Reroll Once** | Exact match: reroll dice showing exactly N. Equivalent to `=N`. |",
       "check": "test"
     },
     {
-      "id": "5.3#5",
-      "text": "| **Count** | Exact match: count dice showing exactly N. Equivalent to `=N`. |",
+      "id": "5.3#8",
+      "text": "| **Count**, **Subtract Failures**, **Deduct Failures** | Exact match: count dice (or, on a pool group, members) showing exactly N. Equivalent to `=N`. |",
       "check": "test"
     },
     {
-      "id": "5.3#6",
-      "text": "| **Explode**, **Compound**, **Penetrate** (conditional forms) | Exact match: trigger on dice showing exactly N. Equivalent to `=N`. |",
+      "id": "5.3#9",
+      "text": "| **Explode**, **Explode Once**, **Explode Limit**, **Compound**, **Penetrate** (conditional forms) | Exact match: trigger on dice showing exactly N. Equivalent to `=N`. |",
       "check": "test"
     },
     {
@@ -1310,8 +1309,8 @@
       "check": "test"
     },
     {
-      "id": "6.3#7",
-      "text": "A modifier written more than once where its repeats merge (Section 6.9) runs once, where it is first written.",
+      "id": "6.3#12",
+      "text": "A modifier written more than once where its repeats merge (Section 6.9) runs where it is first written; since nothing of the same phase comes between the repeats, running each in turn gives the same pool as running them merged.",
       "check": "test"
     },
     {
@@ -1394,6 +1393,11 @@
     {
       "id": "6.4.2#9",
       "text": "`4d6C{>5,<2}` on [6, 1, 3, 2] gives [5, 2, 3, 2].",
+      "check": "test"
+    },
+    {
+      "id": "6.4.2#12",
+      "text": "Bounds that cross are valid and follow the same order: `4d6C{<5,>2}` sets every die to 2, then to 5, giving four 5s.",
       "check": "test"
     },
     {
@@ -1667,6 +1671,11 @@
       "check": "test"
     },
     {
+      "id": "6.5.4#17",
+      "text": "When an earlier modifier has left fewer dice than a positional Drop names, the Drop removes every die: `4d6D{1}L3` on [1, 1, 3, 4] yields an empty pool.",
+      "check": "test"
+    },
+    {
       "id": "6.5.4#16",
       "text": "**Aliases:** Keep (Section 6.7.1), Keep Middle (Section 6.7.2).",
       "check": "test"
@@ -1692,8 +1701,8 @@
       "check": "test"
     },
     {
-      "id": "6.5.6#4",
-      "text": "**Effect:** Each die showing its maximum value adds one new die to the pool.",
+      "id": "6.5.6#10",
+      "text": "**Effect:** Each die showing its maximum value, the die's largest face (a value Replace or Compound has raised above it does not trigger: `1d6V{1=7}!` on [1] does not explode), adds one new die to the pool.",
       "check": "test"
     },
     {
@@ -1902,8 +1911,8 @@
       "check": "test"
     },
     {
-      "id": "6.5.10#6",
-      "text": "**Maximum value:** Compound the wild die (Accumulate): its value becomes the accumulated total.",
+      "id": "6.5.10#14",
+      "text": "**Maximum value** (on a die with one face, where the maximum is also 1, this branch applies): Compound the wild die (Accumulate): its value becomes the accumulated total.",
       "check": "test"
     },
     {
@@ -2097,8 +2106,8 @@
       "check": "test"
     },
     {
-      "id": "6.6.2#9",
-      "text": "No value can be both a success and a failure: the highest value the lower conditions match MUST be below the lowest value the upper conditions and exact values match.",
+      "id": "6.6.2#14",
+      "text": "In deduct mode no value can be both a success and a failure: the highest value the lower conditions match MUST be below the lowest value the upper conditions and exact values match.",
       "check": "test"
     },
     {
@@ -2427,6 +2436,11 @@
       "check": "test"
     },
     {
+      "id": "6.7.1#12",
+      "text": "When N is at least Q, because an earlier modifier removed dice, the Keep keeps every die: `4d6L2K3` on [1, 2, 3, 4] keeps [3, 4].",
+      "check": "test"
+    },
+    {
       "id": "6.7.1#5",
       "text": "`4d6!K3` on [6, 1, 2, 3] with an explosion roll of 4 has five dice when the Keep runs, and keeps [6, 3, 4].",
       "check": "test"
@@ -2748,6 +2762,16 @@
       "check": "test"
     },
     {
+      "id": "6.8.2#10",
+      "text": "An annotation names the last die expression written before it, at any depth of parentheses or pool group: in `(1d6)+3[x]` it names the 1d6.",
+      "check": "test"
+    },
+    {
+      "id": "6.8.2#11",
+      "text": "An annotation with no die expression before it (`3[x]+1d6`) MUST be rejected, and so MUST one straight after a closing parenthesis or brace (`(1d6)[x]`).",
+      "check": "test"
+    },
+    {
       "id": "6.8.2#6",
       "text": "A die expression takes at most one annotation, after its die core or any of its modifiers: `2d6+3[fire]` and `2d6[fire]+3` are equivalent, and `2d6[a][b]` MUST be rejected.",
       "check": "test"
@@ -2895,8 +2919,8 @@
       "check": "test"
     },
     {
-      "id": "6.9#13",
-      "text": "**Explosion + Explosion:** Explode, Compound, Penetrate and Explode Sequence do not consume their trigger.",
+      "id": "6.9#35",
+      "text": "**Explosion + Explosion:** Explode, Explode Once, Explode Limit, Compound, Penetrate and Explode Sequence do not consume their trigger.",
       "check": "test"
     },
     {
@@ -2915,8 +2939,13 @@
       "check": "test"
     },
     {
-      "id": "6.9#31",
-      "text": "The forms whose repeats add up MAY repeat: Margin of Success, and positional Drop (`L`, `H`); a Keep or Keep Middle adds to them (`4d6K3L` on [1, 2, 3, 4] gives [3, 4]).",
+      "id": "6.9#36",
+      "text": "The forms whose repeats add up MAY repeat: Margin of Success, and positional Drop, where `L` and `H` (and their alternative spellings) are one modifier, so `4d6LH` and `4d6HL` are repeats of it.",
+      "check": "test"
+    },
+    {
+      "id": "6.9#37",
+      "text": "Keep and Keep Middle are modifiers of their own that run where they are written, beside a positional Drop (`4d6K3L` on [1, 2, 3, 4] keeps [2, 3, 4], then drops the 2, giving [3, 4]).",
       "check": "test"
     },
     {
@@ -2945,8 +2974,8 @@
       "check": "test"
     },
     {
-      "id": "6.9#34",
-      "text": "So a modifier's repeats MUST NOT have a different modifier of the same phase between them, and implementations MUST reject such notation: `4d6!L!` and `4d6L!L` are errors, because running them in written order would differ from running them merged.",
+      "id": "6.9#38",
+      "text": "So a modifier's repeats MUST NOT have a different modifier of the same phase between them, and implementations MUST reject such notation: `4d6!L!`, `4d6L!L`, `4d6L!H` and `4d6LK3L` are errors, because running them in written order would differ from running them merged; `4d6K3!L` is not, since Keep is not a positional Drop.",
       "check": "test"
     },
     {
@@ -3028,8 +3057,8 @@
       "check": "test"
     },
     {
-      "id": "8.2#7",
-      "text": "Whitespace MAY appear before or after an arithmetic operator (Section 8.7), after an opening parenthesis or brace, before a closing one, and around the comma of a pool group (Section 8.10), and nowhere else between tokens: `1d20 + 5`, `( 1d8 + 4 ) * 2` and `{1d6, 1d8}kh` are valid, and `4 d6 L`, `4d6 L`, `2d6 [fire]`, `1d6 x2` and `{1d6,1d8} kh` MUST be rejected.",
+      "id": "8.2#8",
+      "text": "Whitespace MAY appear before or after an arithmetic operator (Section 8.7), after the opening parenthesis of a parenthesized expression or the opening brace of a pool group, before the matching close, and around the comma of a pool group (Section 8.10), and nowhere else between tokens: `1d20 + 5`, `( 1d8 + 4 ) * 2` and `{1d6, 1d8}kh` are valid, and `4 d6 L`, `4d6 L`, `4d6R{ 1}`, `2d6 [fire]`, `1d6 x2` and `{1d6,1d8} kh` MUST be rejected.",
       "check": "test"
     },
     {
@@ -3451,6 +3480,11 @@
       "check": "test"
     },
     {
+      "id": "8.9#74",
+      "text": "In `xNc` the condition MUST carry an operator (`6d10x1=10`), since the digits of N and of a bare number would run together.",
+      "check": "test"
+    },
+    {
       "id": "8.9#6",
       "text": "`S` is the die's sides.",
       "check": "test"
@@ -3646,8 +3680,8 @@
       "check": "test"
     },
     {
-      "id": "8.9#73",
-      "text": "Straight after an explosion that ends without braces (`!o`, `!N`, `!!N`, `!pN`, `!i`, `!r`), such a condition could be read as the explosion's, so it MUST be rejected: `4d6!o>4` is an error, and `4d6!o{>4}` and `4d6!o#{>4}` say which is meant.",
+      "id": "8.9#75",
+      "text": "Straight after an explosion that ends without braces or with a brace-less condition (`!o`, `!N`, `!!N`, `!pN`, `!i`, `!r`, `!>N`, `!!>N`, `!p>N`, `x`, `xo`, `xN`, `xNc`, `e`, `ec` and `ra` forms), such a condition could be read as the explosion's, so it MUST be rejected: `4d6!o>4`, `4d6!>4>=5` and `4d6e6>=3` are errors, and `4d6!o{>4}` and `4d6!o#{>4}` say which is meant.",
       "check": "test"
     },
     {
@@ -3736,8 +3770,13 @@
       "check": "test"
     },
     {
-      "id": "8.10#7",
-      "text": "N MUST be at least 1 and at most the number of members: `{1d6,1d8}K3` MUST be rejected.",
+      "id": "8.10#18",
+      "text": "For Keep, N MUST be at least 1 and at most the number of members; for a positional Drop, N MUST be at least 1 and fewer than the number of members: `{1d6,1d8}K3`, `{1d6,1d8}L2` and `{1d6,1d8}L0` MUST be rejected.",
+      "check": "test"
+    },
+    {
+      "id": "8.10#19",
+      "text": "The rules of Section 6.9 on Keep with Keep, repeated modifiers and split repeats apply to a group's modifiers as to a die expression's.",
       "check": "test"
     },
     {
@@ -4082,8 +4121,8 @@
       "check": "test"
     },
     {
-      "id": "10.1#51",
-      "text": "| Parentheses, unary minus | `(1d8+4)*2`, `-(1d6+2)` | 8.7 | 2 |",
+      "id": "10.1#62",
+      "text": "| Parentheses | `(1d8+4)*2`, `-(1d6+2)` | 8.7 | 2 |",
       "check": "test"
     },
     {
@@ -4301,8 +4340,8 @@
       "reason": "Describes a statement made about an implementation, not its behavior through the adapter; rdn-conformance prints the statement from a run, and __tests__/partial.test.ts checks how."
     },
     {
-      "id": "10.6#14",
-      "text": "A feature is fully supported when every result vector and every claim test that expects a result, whose notation uses that feature and otherwise only standard dice, Plus, Minus and Multiply, gives the expected result.",
+      "id": "10.6#17",
+      "text": "A feature is fully supported when every result vector whose notation uses that feature and otherwise only standard dice, Plus, Minus and Multiply, gives the expected result.",
       "check": "declaration",
       "reason": "Describes a statement made about an implementation, not its behavior through the adapter; rdn-conformance prints the statement from a run, and __tests__/partial.test.ts checks how."
     },
@@ -4455,8 +4494,13 @@
       "check": "test"
     },
     {
-      "id": "10.9.1#16",
-      "text": "Each modifier written on the die expression then adds one step, in the order the modifiers run (Section 6.3), including a modifier that changes no die.",
+      "id": "10.9.1#38",
+      "text": "Each modifier written on the die expression then adds one step, in the order the modifiers run (Section 6.3), including a modifier that changes no die and each written repeat of a modifier whose repeats add up (`4d6LL` adds two steps).",
+      "check": "test"
+    },
+    {
+      "id": "10.9.1#39",
+      "text": "A flag with no operand written twice (`4d6UU`, Section 6.9) adds one step.",
       "check": "test"
     },
     {
@@ -4735,8 +4779,8 @@
       "check": "test"
     },
     {
-      "id": "10.9.2#32",
-      "text": "| Explode Sequence, Inflation, Reduction | `Explode dice showing their maximum through` and the sequence's dice, `d4`, `d6`, as an `and` list |",
+      "id": "10.9.2#55",
+      "text": "| Explode Sequence, Inflation, Reduction | `Explode dice showing their maximum through` and the sequence's dice, `d4`, `d6`, as an `and` list; with no sizes (`1d4!r`), `Explode dice showing their maximum through no other size` |",
       "check": "test"
     },
     {
@@ -5567,8 +5611,8 @@
       "reason": "Describes the document itself: its scope, structure, terms, classification or references, not behavior an implementation shows."
     },
     {
-      "id": "A#1",
-      "text": "Each primitive modifier, the macro, Sort, and the aliases whose priority differs from their primitive's (Keep, Minus, Multiply Total), with its priority label, stage, verb and channel.",
+      "id": "A#30",
+      "text": "Each primitive modifier, the macro, Sort, and the aliases whose priority differs from their primitive's (Keep, Minus, Margin of Success, Multiply Total), with its priority label, stage, verb and channel.",
       "check": "document",
       "reason": "Describes the document itself: its scope, structure, terms, classification or references, not behavior an implementation shows."
     },
@@ -5680,6 +5724,11 @@
       "check": "test"
     },
     {
+      "id": "A#31",
+      "text": "| 91 | Margin of Success | 3 | Scale | Total | Alias |",
+      "check": "test"
+    },
+    {
       "id": "A#27",
       "text": "| 92 | Margin Below | 3 | Scale | Total | Primitive |",
       "check": "test"
@@ -5695,6 +5744,11 @@
       "check": "test"
     },
     {
+      "id": "A#32",
+      "text": "| 100 | Multiply Total | 3 | Scale | Total | Alias |",
+      "check": "test"
+    },
+    {
       "id": "A#21",
       "text": "| 95 | Sort | 3 | None | Pool | Directive |",
       "check": "test"
@@ -5705,13 +5759,13 @@
       "check": "test"
     },
     {
-      "id": "B#2",
-      "text": "| Keep | `KN` | Drop | `KN` on Q dice = Drop lowest (Q - N) |",
+      "id": "B#14",
+      "text": "| Keep | `KN` | Drop | `KN` on Q dice = Drop lowest max(Q - N, 0) |",
       "check": "test"
     },
     {
-      "id": "B#3",
-      "text": "| Keep lowest | `klN` | Drop | `klN` on Q dice = Drop highest (Q - N) |",
+      "id": "B#15",
+      "text": "| Keep lowest | `klN` | Drop | `klN` on Q dice = Drop highest max(Q - N, 0) |",
       "check": "test"
     },
     {
@@ -6173,8 +6227,8 @@
       "check": "test"
     },
     {
-      "id": "F#150",
-      "text": "mul-op = \"*\" / \"//\" / \"%\" ; precedence: unary sign, then mul-op, ; then add-op, then \"**\" (8.7)",
+      "id": "F#200",
+      "text": "mul-op = \"*\" / \"//\" / \"%\" ; precedence: unary sign, then mul-op, ; then add-op; \"**\" is a postfix over ; everything before it (8.7)",
       "check": "test"
     },
     {
@@ -6867,7 +6921,32 @@
     "8.9#68",
     "8.10#9",
     "F#156",
-    "8.7#14"
+    "8.7#14",
+    "4.2#10",
+    "4.2#12",
+    "4.5.4#4",
+    "5#1",
+    "5.3#4",
+    "5.3#5",
+    "5.3#6",
+    "6.3#7",
+    "6.5.6#4",
+    "6.5.10#6",
+    "6.6.2#9",
+    "6.9#13",
+    "6.9#31",
+    "6.9#34",
+    "8.2#7",
+    "8.9#73",
+    "8.10#7",
+    "10.1#51",
+    "10.6#14",
+    "10.9.1#16",
+    "10.9.2#32",
+    "A#1",
+    "B#2",
+    "B#3",
+    "F#150"
   ],
   "tests": [
     {
@@ -7781,7 +7860,7 @@
     },
     {
       "id": 10090,
-      "claims": ["3.6#8", "3.7#6", "6.5.5#1", "6.7.1#9", "6.7.1#10", "A#14", "B#2", "C#15"],
+      "claims": ["3.6#8", "3.7#6", "6.5.5#1", "6.7.1#9", "6.7.1#10", "A#14", "C#15", "B#14"],
       "kind": "roll",
       "conformanceLevel": 1,
       "notation": "4d6K3",
@@ -7791,7 +7870,7 @@
     },
     {
       "id": 10091,
-      "claims": ["3.6#8", "3.7#6", "6.5.5#1", "6.7.1#9", "6.7.1#10", "A#14", "B#2", "C#15"],
+      "claims": ["3.6#8", "3.7#6", "6.5.5#1", "6.7.1#9", "6.7.1#10", "A#14", "C#15", "B#14"],
       "kind": "same",
       "conformanceLevel": 1,
       "notations": ["4d6K3", "4d6L"],
@@ -8351,7 +8430,7 @@
     },
     {
       "id": 10146,
-      "claims": ["4.2#10"],
+      "claims": ["4.2#13"],
       "kind": "roll",
       "conformanceLevel": 3,
       "notation": "2d{-2,0,5}",
@@ -8987,7 +9066,7 @@
     },
     {
       "id": 10219,
-      "claims": ["5#1"],
+      "claims": ["5#3"],
       "kind": "roll",
       "conformanceLevel": 3,
       "notation": "4d6C{>4}",
@@ -8997,7 +9076,7 @@
     },
     {
       "id": 10220,
-      "claims": ["5#1"],
+      "claims": ["5#3"],
       "kind": "roll",
       "conformanceLevel": 2,
       "notation": "4d6D{>4}",
@@ -9007,7 +9086,7 @@
     },
     {
       "id": 10221,
-      "claims": ["5#1"],
+      "claims": ["5#3"],
       "kind": "roll",
       "conformanceLevel": 2,
       "notation": "4d6R{>4}",
@@ -9017,7 +9096,7 @@
     },
     {
       "id": 10222,
-      "claims": ["5#1"],
+      "claims": ["5#3"],
       "kind": "roll",
       "conformanceLevel": 2,
       "notation": "4d6#{>4}",
@@ -9027,7 +9106,7 @@
     },
     {
       "id": 10223,
-      "claims": ["5#1"],
+      "claims": ["5#3"],
       "kind": "roll",
       "conformanceLevel": 2,
       "notation": "2d6!{>4}",
@@ -9037,7 +9116,7 @@
     },
     {
       "id": 10224,
-      "claims": ["5#1"],
+      "claims": ["5#3"],
       "kind": "roll",
       "conformanceLevel": 4,
       "notation": "2d6!!{>4}",
@@ -9047,7 +9126,7 @@
     },
     {
       "id": 10225,
-      "claims": ["5#1"],
+      "claims": ["5#3"],
       "kind": "roll",
       "conformanceLevel": 4,
       "notation": "2d6!p{>4}",
@@ -9298,7 +9377,7 @@
     },
     {
       "id": 10252,
-      "claims": ["5.3#4"],
+      "claims": ["5.3#7"],
       "kind": "roll",
       "conformanceLevel": 2,
       "notation": "3d6R{1}",
@@ -9308,7 +9387,7 @@
     },
     {
       "id": 10253,
-      "claims": ["5.3#4"],
+      "claims": ["5.3#7"],
       "kind": "roll",
       "conformanceLevel": 2,
       "notation": "3d6R{=1}",
@@ -9318,7 +9397,7 @@
     },
     {
       "id": 10254,
-      "claims": ["5.3#5"],
+      "claims": ["5.3#8"],
       "kind": "roll",
       "conformanceLevel": 2,
       "notation": "4d6#{6}",
@@ -9328,7 +9407,7 @@
     },
     {
       "id": 10255,
-      "claims": ["5.3#5"],
+      "claims": ["5.3#8"],
       "kind": "roll",
       "conformanceLevel": 2,
       "notation": "4d6#{=6}",
@@ -9338,7 +9417,7 @@
     },
     {
       "id": 10256,
-      "claims": ["5.3#6"],
+      "claims": ["5.3#9"],
       "kind": "roll",
       "conformanceLevel": 2,
       "notation": "2d6!{5}",
@@ -9348,7 +9427,7 @@
     },
     {
       "id": 10257,
-      "claims": ["5.3#6"],
+      "claims": ["5.3#9"],
       "kind": "roll",
       "conformanceLevel": 4,
       "notation": "2d6!!{5}",
@@ -9358,7 +9437,7 @@
     },
     {
       "id": 10258,
-      "claims": ["5.3#6"],
+      "claims": ["5.3#9"],
       "kind": "roll",
       "conformanceLevel": 4,
       "notation": "2d6!p{5}",
@@ -9498,7 +9577,7 @@
     },
     {
       "id": 10272,
-      "claims": ["6.3#7", "6.9#31"],
+      "claims": ["6.3#12", "6.9#36"],
       "kind": "same",
       "conformanceLevel": 1,
       "notations": ["4d6LL", "4d6L2"],
@@ -9506,7 +9585,7 @@
     },
     {
       "id": 10273,
-      "claims": ["6.3#7"],
+      "claims": ["6.3#12"],
       "kind": "same",
       "conformanceLevel": 2,
       "notations": ["4d6LL!", "4d6L2!"],
@@ -9514,7 +9593,7 @@
     },
     {
       "id": 10274,
-      "claims": ["6.3#7"],
+      "claims": ["6.3#12"],
       "kind": "same",
       "conformanceLevel": 3,
       "notations": ["4d6UU!", "4d6U!"],
@@ -9522,7 +9601,7 @@
     },
     {
       "id": 10275,
-      "claims": ["6.3#7", "6.9#20"],
+      "claims": ["6.9#20", "6.3#12"],
       "kind": "same",
       "conformanceLevel": 1,
       "notations": ["4d6LL+3", "4d6L2+3"],
@@ -10278,7 +10357,7 @@
     },
     {
       "id": 10359,
-      "claims": ["6.5.6#2", "6.5.6#4", "6.5.6#8"],
+      "claims": ["6.5.6#2", "6.5.6#8", "6.5.6#10"],
       "kind": "roll",
       "conformanceLevel": 2,
       "notation": "4d6!",
@@ -10288,7 +10367,7 @@
     },
     {
       "id": 10360,
-      "claims": ["6.5.6#2", "6.5.6#4", "6.5.6#8"],
+      "claims": ["6.5.6#2", "6.5.6#8", "6.5.6#10"],
       "kind": "roll",
       "conformanceLevel": 2,
       "notation": "4d6!",
@@ -10567,7 +10646,7 @@
     },
     {
       "id": 10390,
-      "claims": ["6.5.10#2", "6.5.10#6", "6.5.10#7"],
+      "claims": ["6.5.10#2", "6.5.10#7", "6.5.10#14"],
       "kind": "roll",
       "conformanceLevel": 4,
       "notation": "3d6W",
@@ -10820,28 +10899,28 @@
     },
     {
       "id": 10416,
-      "claims": ["6.6.2#9", "6.6.2#10", "F#22", "F#24", "F#132"],
+      "claims": ["6.6.2#10", "F#22", "F#24", "F#132", "6.6.2#14"],
       "kind": "reject",
       "conformanceLevel": 2,
       "notation": "5d10#{>=3,<8}"
     },
     {
       "id": 10417,
-      "claims": ["6.6.2#9", "6.6.2#10"],
+      "claims": ["6.6.2#10", "6.6.2#14"],
       "kind": "reject",
       "conformanceLevel": 2,
       "notation": "5d10S{7,7}"
     },
     {
       "id": 10418,
-      "claims": ["6.6.2#9", "6.6.2#10"],
+      "claims": ["6.6.2#10", "6.6.2#14"],
       "kind": "reject",
       "conformanceLevel": 2,
       "notation": "5d10#{>=7,<=7}"
     },
     {
       "id": 10419,
-      "claims": ["6.6.2#9", "6.6.2#10"],
+      "claims": ["6.6.2#10", "6.6.2#14"],
       "kind": "reject",
       "conformanceLevel": 2,
       "notation": "5d10#{=2,>=9,<=2}"
@@ -11758,7 +11837,7 @@
     },
     {
       "id": 10521,
-      "claims": ["6.9#13", "6.9#14"],
+      "claims": ["6.9#14", "6.9#35"],
       "kind": "roll",
       "conformanceLevel": 3,
       "notation": "2d6!L!!",
@@ -11824,7 +11903,7 @@
     },
     {
       "id": 10530,
-      "claims": ["6.9#31"],
+      "claims": ["6.9#36"],
       "kind": "roll",
       "conformanceLevel": 1,
       "notation": "2d6+1+2",
@@ -11834,7 +11913,7 @@
     },
     {
       "id": 10531,
-      "claims": ["6.9#31"],
+      "claims": ["6.9#36"],
       "kind": "roll",
       "conformanceLevel": 1,
       "notation": "2d6-1-2",
@@ -11844,7 +11923,7 @@
     },
     {
       "id": 10532,
-      "claims": ["6.9#31"],
+      "claims": ["6.9#36", "A#31"],
       "kind": "roll",
       "conformanceLevel": 4,
       "notation": "1d20ms{5}ms{3}",
@@ -11854,7 +11933,7 @@
     },
     {
       "id": 10533,
-      "claims": ["6.9#31"],
+      "claims": ["6.9#36", "6.9#37"],
       "kind": "roll",
       "conformanceLevel": 1,
       "notation": "4d6K3L",
@@ -11979,28 +12058,28 @@
     },
     {
       "id": 10548,
-      "claims": ["6.9#20", "F#22", "F#24", "6.9#34", "F#132"],
+      "claims": ["6.9#20", "F#22", "F#24", "F#132", "6.9#38"],
       "kind": "reject",
       "conformanceLevel": 2,
       "notation": "4d6!L!"
     },
     {
       "id": 10549,
-      "claims": ["6.9#20", "6.9#34"],
+      "claims": ["6.9#20", "6.9#38"],
       "kind": "reject",
       "conformanceLevel": 2,
       "notation": "4d6L!L"
     },
     {
       "id": 10550,
-      "claims": ["6.9#20", "6.9#34"],
+      "claims": ["6.9#20", "6.9#38"],
       "kind": "reject",
       "conformanceLevel": 2,
       "notation": "4d6L!L"
     },
     {
       "id": 10551,
-      "claims": ["6.9#20", "6.9#34"],
+      "claims": ["6.9#20", "6.9#38"],
       "kind": "reject",
       "conformanceLevel": 3,
       "notation": "4d6UL!U"
@@ -12374,21 +12453,21 @@
     },
     {
       "id": 10599,
-      "claims": ["10.1#11", "8.2#7"],
+      "claims": ["10.1#11", "8.2#8"],
       "kind": "reject",
       "conformanceLevel": 4,
       "notation": "4 d6 L"
     },
     {
       "id": 10600,
-      "claims": ["10.1#11", "8.2#7"],
+      "claims": ["10.1#11", "8.2#8"],
       "kind": "reject",
       "conformanceLevel": 1,
       "notation": "4d6 L"
     },
     {
       "id": 10601,
-      "claims": ["10.1#11", "8.2#7"],
+      "claims": ["10.1#11", "8.2#8"],
       "kind": "accept",
       "conformanceLevel": 1,
       "notation": "4d6L +2",
@@ -12398,7 +12477,7 @@
     },
     {
       "id": 10602,
-      "claims": ["10.1#11", "8.2#7"],
+      "claims": ["10.1#11", "8.2#8"],
       "kind": "accept",
       "conformanceLevel": 1,
       "notation": "2d6 + 1d8",
@@ -12408,21 +12487,21 @@
     },
     {
       "id": 10603,
-      "claims": ["10.1#11", "8.2#7"],
+      "claims": ["10.1#11", "8.2#8"],
       "kind": "reject",
       "conformanceLevel": 1,
       "notation": "4d6\tL"
     },
     {
       "id": 10604,
-      "claims": ["10.1#11", "8.2#7"],
+      "claims": ["10.1#11", "8.2#8"],
       "kind": "reject",
       "conformanceLevel": 4,
       "notation": "4d6R{ 1}"
     },
     {
       "id": 10605,
-      "claims": ["10.1#11", "8.2#7"],
+      "claims": ["10.1#11", "8.2#8"],
       "kind": "reject",
       "conformanceLevel": 3,
       "notation": "4d6 [fire]"
@@ -13962,7 +14041,7 @@
     },
     {
       "id": 10786,
-      "claims": ["B#3", "C#15"],
+      "claims": ["C#15", "B#15"],
       "kind": "roll",
       "conformanceLevel": 1,
       "notation": "4d6kl3",
@@ -13972,7 +14051,7 @@
     },
     {
       "id": 10787,
-      "claims": ["B#3", "C#15"],
+      "claims": ["C#15", "B#15"],
       "kind": "same",
       "conformanceLevel": 1,
       "notations": ["4d6kl3", "4d6H"],
@@ -17351,7 +17430,7 @@
     },
     {
       "id": 20001,
-      "claims": ["1.2#11", "2#31", "8.7#12", "10.1#51", "8.7#20", "F#147"],
+      "claims": ["1.2#11", "2#31", "8.7#12", "8.7#20", "F#147", "10.1#62"],
       "kind": "roll",
       "conformanceLevel": 2,
       "notation": "(1d8+4)*2",
@@ -17381,7 +17460,7 @@
     },
     {
       "id": 20004,
-      "claims": ["4.5.4#4", "4.5.4#5", "F#165", "10.1#60"],
+      "claims": ["4.5.4#5", "F#165", "10.1#60", "4.5.4#8"],
       "kind": "roll",
       "conformanceLevel": 4,
       "notation": "4dcc0",
@@ -17391,7 +17470,7 @@
     },
     {
       "id": 20005,
-      "claims": ["4.5.4#4", "4.5.4#5"],
+      "claims": ["4.5.4#5", "4.5.4#8"],
       "kind": "same",
       "conformanceLevel": 4,
       "notations": ["4dcc", "4dc#{=1}"],
@@ -17413,7 +17492,7 @@
     },
     {
       "id": 20008,
-      "claims": ["6.2#9", "8.5#8", "10.1#50", "8.7#15", "8.7#16", "F#145", "F#150"],
+      "claims": ["6.2#9", "8.5#8", "10.1#50", "8.7#15", "8.7#16", "F#145", "F#200"],
       "kind": "roll",
       "conformanceLevel": 1,
       "notation": "1d8+4*2",
@@ -17842,7 +17921,7 @@
     },
     {
       "id": 20046,
-      "claims": ["8.7#27", "F#150"],
+      "claims": ["8.7#27", "F#200"],
       "kind": "reject",
       "conformanceLevel": 1,
       "notation": "2d6/2"
@@ -17907,7 +17986,7 @@
     },
     {
       "id": 20054,
-      "claims": ["8.10#7"],
+      "claims": ["8.10#18"],
       "kind": "reject",
       "conformanceLevel": 3,
       "notation": "{1d6,1d8}K3"
@@ -18069,11 +18148,11 @@
         "10.9.1#12",
         "10.9.1#14",
         "10.9.1#15",
-        "10.9.1#16",
         "10.9.1#20",
         "10.9.1#22",
         "10.9.1#23",
-        "10.9.1#26"
+        "10.9.1#26",
+        "10.9.1#38"
       ],
       "kind": "roll",
       "conformanceLevel": 2,
@@ -18640,7 +18719,7 @@
     },
     {
       "id": 20085,
-      "claims": ["10.9.1#16", "10.9.1#19"],
+      "claims": ["10.9.1#19", "10.9.1#38"],
       "kind": "roll",
       "conformanceLevel": 2,
       "notation": "4d6!",
@@ -18672,7 +18751,7 @@
     },
     {
       "id": 20086,
-      "claims": ["10.9.1#16"],
+      "claims": ["10.9.1#38"],
       "kind": "roll",
       "conformanceLevel": 2,
       "notation": "4d6!",
@@ -19977,7 +20056,7 @@
     },
     {
       "id": 20125,
-      "claims": ["10.9.2#32"],
+      "claims": ["10.9.2#55"],
       "kind": "roll",
       "conformanceLevel": 4,
       "notation": "1d6!s{8,10}",
@@ -20011,7 +20090,7 @@
     },
     {
       "id": 20126,
-      "claims": ["10.9.2#32"],
+      "claims": ["10.9.2#55"],
       "kind": "roll",
       "conformanceLevel": 4,
       "notation": "1d6!i",
@@ -20045,7 +20124,7 @@
     },
     {
       "id": 20127,
-      "claims": ["10.9.2#32"],
+      "claims": ["10.9.2#55"],
       "kind": "roll",
       "conformanceLevel": 4,
       "notation": "1d8!r",
@@ -21908,35 +21987,35 @@
     },
     {
       "id": 11111,
-      "claims": ["8.9#73"],
+      "claims": ["8.9#75"],
       "kind": "reject",
       "conformanceLevel": 4,
       "notation": "4d6!o>4"
     },
     {
       "id": 11112,
-      "claims": ["8.9#73"],
+      "claims": ["8.9#75"],
       "kind": "reject",
       "conformanceLevel": 4,
       "notation": "4d6!3>4"
     },
     {
       "id": 11113,
-      "claims": ["8.9#73"],
+      "claims": ["8.9#75"],
       "kind": "reject",
       "conformanceLevel": 4,
       "notation": "4d6!!2>4"
     },
     {
       "id": 11114,
-      "claims": ["8.9#73"],
+      "claims": ["8.9#75"],
       "kind": "reject",
       "conformanceLevel": 4,
       "notation": "4d6!i>4"
     },
     {
       "id": 11115,
-      "claims": ["8.9#73"],
+      "claims": ["8.9#75"],
       "kind": "accept",
       "conformanceLevel": 4,
       "notation": "4d6!o#{>4}",
@@ -21946,7 +22025,7 @@
     },
     {
       "id": 11116,
-      "claims": ["8.9#73"],
+      "claims": ["8.9#75"],
       "kind": "accept",
       "conformanceLevel": 4,
       "notation": "4d6!o{>4}",
@@ -21956,7 +22035,7 @@
     },
     {
       "id": 11117,
-      "claims": ["4.2#10", "4.6#9"],
+      "claims": ["4.6#9", "4.2#13"],
       "kind": "roll",
       "conformanceLevel": 3,
       "notation": "2d{1,2,3}H",
@@ -21966,13 +22045,355 @@
     },
     {
       "id": 11118,
-      "claims": ["4.2#10", "8.7#30"],
+      "claims": ["8.7#30", "4.2#13"],
       "kind": "roll",
       "conformanceLevel": 3,
       "notation": "2d{-2,0,5}+3",
       "rolls": [3, 1],
       "expectPool": [5, -2],
       "expectTotal": 6
+    },
+    {
+      "id": 11119,
+      "claims": ["4.2#13"],
+      "kind": "roll",
+      "conformanceLevel": 3,
+      "notation": "2d{01,2}",
+      "rolls": [1, 2],
+      "expectPool": [1, 2],
+      "expectTotal": 3
+    },
+    {
+      "id": 11120,
+      "claims": ["4.2#14"],
+      "kind": "reject",
+      "conformanceLevel": 3,
+      "notation": "2d{a,b}L"
+    },
+    {
+      "id": 11121,
+      "claims": ["4.2#14"],
+      "kind": "reject",
+      "conformanceLevel": 4,
+      "notation": "2d{a,b}s"
+    },
+    {
+      "id": 11122,
+      "claims": ["4.5.4#8"],
+      "kind": "roll",
+      "conformanceLevel": 4,
+      "notation": "4dcc2",
+      "rolls": [1, 0, 1, 1],
+      "expectPool": [1, 0, 1, 1],
+      "expectTotal": 0
+    },
+    {
+      "id": 11123,
+      "claims": ["5#3", "5.3#7"],
+      "kind": "roll",
+      "conformanceLevel": 2,
+      "notation": "3d6ro{1}",
+      "rolls": [1, 5, 2, 4],
+      "expectPool": [4, 5, 2],
+      "expectTotal": 11
+    },
+    {
+      "id": 11124,
+      "claims": ["5#3", "5.3#9"],
+      "kind": "roll",
+      "conformanceLevel": 4,
+      "notation": "3d6!o{5}",
+      "rolls": [5, 2, 3, 4],
+      "expectPool": [5, 2, 3, 4],
+      "expectTotal": 14
+    },
+    {
+      "id": 11125,
+      "claims": ["6.4.2#12"],
+      "kind": "roll",
+      "conformanceLevel": 3,
+      "notation": "4d6C{<5,>2}",
+      "rolls": [1, 6, 3, 2],
+      "expectPool": [5, 5, 5, 5],
+      "expectTotal": 20
+    },
+    {
+      "id": 11126,
+      "claims": ["6.5.4#17"],
+      "kind": "roll",
+      "conformanceLevel": 2,
+      "notation": "4d6D{1}L3",
+      "rolls": [1, 1, 3, 4],
+      "expectPool": [],
+      "expectTotal": 0
+    },
+    {
+      "id": 11127,
+      "claims": ["6.5.6#10"],
+      "kind": "roll",
+      "conformanceLevel": 3,
+      "notation": "1d6V{1=7}!",
+      "rolls": [1],
+      "expectPool": [7],
+      "expectTotal": 7
+    },
+    {
+      "id": 11128,
+      "claims": ["6.5.10#14"],
+      "kind": "accept",
+      "conformanceLevel": 4,
+      "notation": "1d1W",
+      "expectPoolSize": 1,
+      "expectTotal": 1001,
+      "note": "A d1 always shows its only face, so the compounding branch runs to the 1000-roll limit of Section 9.1: the total is fixed."
+    },
+    {
+      "id": 11129,
+      "claims": ["6.6.2#14"],
+      "kind": "roll",
+      "conformanceLevel": 2,
+      "notation": "4d6#{1,<=3}",
+      "rolls": [1, 2, 4, 6],
+      "expectPool": [1, 2, 4, 6],
+      "expectTotal": 2
+    },
+    {
+      "id": 11130,
+      "claims": ["6.7.1#12", "B#14"],
+      "kind": "roll",
+      "conformanceLevel": 1,
+      "notation": "4d6L2K3",
+      "rolls": [1, 2, 3, 4],
+      "expectPool": [3, 4],
+      "expectTotal": 7
+    },
+    {
+      "id": 11131,
+      "claims": ["6.7.1#12", "B#14"],
+      "kind": "roll",
+      "conformanceLevel": 2,
+      "notation": "4d6D{1}K3",
+      "rolls": [1, 1, 3, 4],
+      "expectPool": [3, 4],
+      "expectTotal": 7
+    },
+    {
+      "id": 11132,
+      "claims": ["6.7.1#12", "B#15"],
+      "kind": "roll",
+      "conformanceLevel": 2,
+      "notation": "4d6D{1}kl3",
+      "rolls": [1, 1, 3, 4],
+      "expectPool": [3, 4],
+      "expectTotal": 7
+    },
+    {
+      "id": 11133,
+      "claims": ["6.8.2#10"],
+      "kind": "accept",
+      "conformanceLevel": 3,
+      "notation": "(1d6)+3[x]",
+      "expectPoolSize": 1,
+      "expectTotalRange": [4, 9]
+    },
+    {
+      "id": 11134,
+      "claims": ["6.8.2#10"],
+      "kind": "accept",
+      "conformanceLevel": 3,
+      "notation": "{1d6,1d8}+3[x]",
+      "expectTotalRange": [5, 17],
+      "note": "A pool group answers as one pool of its members' dice; the total shows the annotation changes nothing."
+    },
+    {
+      "id": 11135,
+      "claims": ["6.8.2#11"],
+      "kind": "reject",
+      "conformanceLevel": 3,
+      "notation": "3[x]+1d6"
+    },
+    {
+      "id": 11136,
+      "claims": ["6.8.2#11"],
+      "kind": "reject",
+      "conformanceLevel": 3,
+      "notation": "(1d6)[x]"
+    },
+    {
+      "id": 11137,
+      "claims": ["6.9#36"],
+      "kind": "same",
+      "conformanceLevel": 1,
+      "notations": ["4d6LH", "4d6HL"],
+      "rolls": [1, 2, 3, 4]
+    },
+    {
+      "id": 11138,
+      "claims": ["6.9#37"],
+      "kind": "roll",
+      "conformanceLevel": 2,
+      "notation": "4d6K3!L",
+      "rolls": [1, 2, 3, 6, 4],
+      "expectPool": [3, 6, 4],
+      "expectTotal": 13
+    },
+    {
+      "id": 11139,
+      "claims": ["6.9#38"],
+      "kind": "reject",
+      "conformanceLevel": 2,
+      "notation": "4d6L!H"
+    },
+    {
+      "id": 11140,
+      "claims": ["6.9#38"],
+      "kind": "reject",
+      "conformanceLevel": 1,
+      "notation": "4d6LK3L"
+    },
+    {
+      "id": 11141,
+      "claims": ["8.2#8"],
+      "kind": "accept",
+      "conformanceLevel": 3,
+      "notation": "{ 1d6, 1d8 }K",
+      "expectTotalRange": [1, 8],
+      "note": "A pool group answers as one pool of its members' dice; the test shows only that the spaces are allowed."
+    },
+    {
+      "id": 11142,
+      "claims": ["8.9#74"],
+      "kind": "accept",
+      "conformanceLevel": 4,
+      "notation": "6d10x1=10+0",
+      "expectPoolSizeRange": [6, 7],
+      "expectTotalRange": [6, 70]
+    },
+    {
+      "id": 11143,
+      "claims": ["8.9#75"],
+      "kind": "reject",
+      "conformanceLevel": 4,
+      "notation": "4d6!>4>=5"
+    },
+    {
+      "id": 11144,
+      "claims": ["8.9#75"],
+      "kind": "reject",
+      "conformanceLevel": 4,
+      "notation": "4d6e6>=3"
+    },
+    {
+      "id": 11145,
+      "claims": ["8.9#75"],
+      "kind": "reject",
+      "conformanceLevel": 4,
+      "notation": "4d6x>4>=5"
+    },
+    {
+      "id": 11146,
+      "claims": ["8.10#18"],
+      "kind": "reject",
+      "conformanceLevel": 3,
+      "notation": "{1d6,1d8}L2"
+    },
+    {
+      "id": 11147,
+      "claims": ["8.10#18"],
+      "kind": "reject",
+      "conformanceLevel": 3,
+      "notation": "{1d6,1d8}L0"
+    },
+    {
+      "id": 11148,
+      "claims": ["8.10#19"],
+      "kind": "reject",
+      "conformanceLevel": 3,
+      "notation": "{1d6,1d8,1d10}KK"
+    },
+    {
+      "id": 11149,
+      "claims": ["8.10#19"],
+      "kind": "reject",
+      "conformanceLevel": 3,
+      "notation": "{1d6,1d8,1d10}K2kl"
+    },
+    {
+      "id": 11150,
+      "claims": ["10.9.1#38"],
+      "kind": "roll",
+      "conformanceLevel": 1,
+      "notation": "4d6LL",
+      "rolls": [1, 2, 3, 4],
+      "expectPool": [3, 4],
+      "expectTotal": 7,
+      "expectRecord": {
+        "expression": { "kind": "dice", "pool": 0, "value": 7 },
+        "pools": [
+          {
+            "steps": [
+              { "pool": [1, 2, 3, 4], "origins": [null, null, null, null] },
+              { "modifier": "Drop", "pool": [2, 3, 4], "origins": [1, 2, 3] },
+              { "modifier": "Drop", "pool": [3, 4], "origins": [1, 2] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 11151,
+      "claims": ["10.9.1#39"],
+      "kind": "roll",
+      "conformanceLevel": 3,
+      "notation": "4d6UU",
+      "rolls": [1, 2, 3, 4],
+      "expectPool": [1, 2, 3, 4],
+      "expectTotal": 10,
+      "expectRecord": {
+        "expression": { "kind": "dice", "pool": 0, "value": 10 },
+        "pools": [
+          {
+            "steps": [
+              { "pool": [1, 2, 3, 4], "origins": [null, null, null, null] },
+              { "modifier": "Unique", "pool": [1, 2, 3, 4], "origins": [0, 1, 2, 3] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 11152,
+      "claims": ["10.9.2#55"],
+      "kind": "roll",
+      "conformanceLevel": 4,
+      "notation": "1d4!r",
+      "rolls": [4],
+      "expectPool": [4],
+      "expectTotal": 4,
+      "expectRecord": {
+        "expression": { "kind": "dice", "pool": 0, "value": 4 },
+        "pools": [
+          {
+            "steps": [
+              { "pool": [4], "origins": [null], "description": "Roll 1 4-sided die" },
+              {
+                "modifier": "Reduction",
+                "pool": [4],
+                "origins": [0],
+                "description": "Explode dice showing their maximum through no other size"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 11153,
+      "claims": ["A#32"],
+      "kind": "same",
+      "conformanceLevel": 3,
+      "notations": ["2d6+3**2", "(2d6+3)*2"],
+      "rolls": [3, 4]
     }
   ]
 }

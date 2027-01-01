@@ -9,7 +9,7 @@
  *   bun run build:binaries -- --host       # only the machine's own platform
  *   bun run build:binaries -- --out <dir>  # somewhere else
  *
- * The sync workflow attaches these to each RANDSUM/notation-spec release tag.
+ * The release workflow attaches these to each package-v<version> and spec revision release.
  */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'

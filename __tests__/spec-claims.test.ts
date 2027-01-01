@@ -43,7 +43,7 @@ const FEATURES: readonly (readonly [string, RegExp, readonly string[], number])[
   ['[10.1#19] Count', /#\{/, ['6.6.2'], 2],
   ['[10.1#20] Count Successes', /S\{/, ['6.7.7'], 2],
   ['[10.1#21] Count Failures', /F\{/, ['6.7.8'], 2],
-  ['[10.1#51] Parentheses, unary minus', /\(/, ['8.7'], 2],
+  ['[10.1#62] Parentheses', /\(/, ['8.7'], 2],
   ['[10.1#22] Cap', /C\{/, ['6.4.2'], 3],
   ['[10.1#23] Replace', /V\{/, ['6.4.3'], 3],
   ['[10.1#24] Compound', /!!\d*$/, ['6.5.8'], 3],
@@ -179,6 +179,32 @@ describe('11.3 Conformance vectors', () => {
   test('[11.3#3] Appendix G lists every vector', () => {
     const appendix = SPEC.slice(SPEC.indexOf('## Appendix G'))
     FILE.vectors.forEach(v => expect(appendix).toMatch(new RegExp(`\\|\\s*${v.id}\\s*\\|`)))
+  })
+
+  test('[11.3#3] each Appendix G row agrees with its vector: notation, and error or result', () => {
+    const appendix = SPEC.slice(SPEC.indexOf('## Appendix G'))
+    const rows = [...appendix.matchAll(/^\|\s*(\d+)\s*\|\s*`([^`]*)`\s*\|(.*)$/gm)]
+    expect(rows.length).toBeGreaterThan(100)
+    const wrong = rows.flatMap(([, id, notation, rest]) => {
+      const v = FILE.vectors.find(x => x.id === Number(id))
+      if (v === undefined) return [`${id}: no such vector`]
+      const shown = (notation ?? '').replace(/\\\|/g, '|')
+      const problems: string[] = []
+      // A row writes invisible characters as JSON escapes (\u0085)
+      const unescaped = shown
+        .replace(/\\u([0-9a-fA-F]{4})/g, (_, hex: string) =>
+          String.fromCharCode(Number.parseInt(hex, 16))
+        )
+        .replace(/\\n/g, '\n')
+        .replace(/\\t/g, '\t')
+      if (unescaped !== v.notation)
+        problems.push(`${id}: notation ${shown} is ${v.notation} in the file`)
+      const saysError = /\|\s*ERROR\b/.test(`|${rest}`)
+      if (saysError !== (v.expectedError === true))
+        problems.push(`${id}: the row says ${saysError ? 'error' : 'result'}`)
+      return problems
+    })
+    expect(wrong).toEqual([])
   })
 
   test('[11.3#4] [11.3#5] [11.3#19] [11.3#20] every vector has its id, notation, category, section and level', () => {
