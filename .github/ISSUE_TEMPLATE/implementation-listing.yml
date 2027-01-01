@@ -1,0 +1,37 @@
+name: Implementation listing
+description: List an implementation on the conformance page, with the level and profiles it claims.
+labels: [implementation]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Implementation
+      description: Its name and a link to its package or repository.
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Language
+    validations:
+      required: true
+  - type: input
+    id: claim
+    attributes:
+      label: Claim
+      description: The claim the runner prints, such as "RDN 1.0.0 Level 4 (Full) conformant, with Records".
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Runner output
+      description: The command you ran and its output.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: ci
+    attributes:
+      label: CI
+      description: A link to the CI job that runs the runner, if there is one.

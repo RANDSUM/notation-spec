@@ -184,6 +184,18 @@ const claimReport = await runClaims(claims, evaluate, 2) // the level you claim
 console.log(formatSummary(summarize(vectors, report, claims, claimReport, 2)))
 ```
 
+## Implementations
+
+Each of these runs the runner in its CI and claims RDN 1.0.0 Level 4 (Full), with Records, Descriptions, Seeded, Foundry spellings, Roll20 spellings, d20 spellings and rpg-dice-roller spellings:
+
+| Implementation | Language |
+| --- | --- |
+| [`@randsum/roller`](https://www.npmjs.com/package/@randsum/roller), the reference implementation | TypeScript |
+| [`randsum`](https://github.com/RANDSUM/randsum-rs) | Rust |
+| [`randsum`](https://rubygems.org/gems/randsum) | Ruby |
+
+The [conformance page](https://notation.randsum.dev/conformance/) lists them too. To add yours, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Claiming a level
 
 Once the runner's report for your level says it holds, say so in the form "RDN 1.0.0 Level N (Name) conformant", adding ", with Records" when `--records` passes too (", with Records and Descriptions" when `--descriptions` does, and ", with Records, Descriptions and Seeded" when `--seeded` passes beside it), and show that level's badge, linked to the spec. Every badge, with Markdown and HTML to paste, is at https://notation.randsum.dev/conformance/.
@@ -194,7 +206,7 @@ The specification follows semantic versioning. A revision corrects a version in 
 
 ## Feedback and contributing
 
-Open an issue or a discussion here for questions, proposals and reports from other implementations. The specification, vectors, claims and runner are developed in this repository, and pull requests are welcome. The reference implementation, `@randsum/roller`, lives in [RANDSUM/randsum](https://github.com/RANDSUM/randsum) and runs this suite in its CI; this repository's CI also runs the suite against roller's latest code every day.
+Open an issue here for questions, errors in the text, feature proposals, dialect registrations and listings of other implementations; each has a template. [CONTRIBUTING.md](CONTRIBUTING.md) describes how each is handled. The specification, vectors, claims and runner are developed in this repository, and pull requests are welcome. The reference implementation, `@randsum/roller`, lives in [RANDSUM/randsum](https://github.com/RANDSUM/randsum) and runs this suite in its CI; this repository's CI also runs the suite against roller's latest code every day.
 
 ## Licence
 

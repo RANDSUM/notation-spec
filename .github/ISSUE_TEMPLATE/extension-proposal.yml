@@ -1,0 +1,55 @@
+name: Extension proposal
+description: Propose a new feature for a future version of RDN (Appendix C.1).
+labels: [proposal]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A feature is accepted only if it meets all four criteria of Appendix C.1. It takes a reserved character or name (Section 4.5), or a spelling that is an error today, so no valid notation changes meaning.
+  - type: textarea
+    id: feature
+    attributes:
+      label: The feature
+      description: What it does to the dice, the pool or the total, in a sentence or two, with example notations and their results.
+    validations:
+      required: true
+  - type: input
+    id: spelling
+    attributes:
+      label: Proposed spelling
+      description: The token and its operand, and which reserved character, name or error spelling it takes.
+    validations:
+      required: true
+  - type: textarea
+    id: mechanical
+    attributes:
+      label: 1. Mechanical
+      description: How it acts on die values, the pool or the total.
+    validations:
+      required: true
+  - type: textarea
+    id: agnostic
+    attributes:
+      label: 2. Game-agnostic
+      description: The feature explained without naming a game system.
+    validations:
+      required: true
+  - type: textarea
+    id: precedent
+    attributes:
+      label: 3. Precedented
+      description: At least two other dice platforms that support it, or three published games that use it, with links.
+    validations:
+      required: true
+  - type: textarea
+    id: composable
+    attributes:
+      label: 4. Composable
+      description: The verb and stage of Appendix B it fits, its level, and how it interacts with existing modifiers and written order.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Notation that already gets the same result today, and why it is not enough.

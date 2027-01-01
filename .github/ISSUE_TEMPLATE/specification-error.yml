@@ -1,0 +1,28 @@
+name: Specification error
+description: Something in the specification, vectors, claims or lexicon is wrong or unclear.
+labels: [spec]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: The document, and the section or claim id, such as Section 8.5.1 or 8.5.1#2.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong
+      description: What the text says, and why it is wrong, ambiguous or in conflict with another part.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Notations that show it, and how implementations roll them, if you know.
+  - type: input
+    id: version
+    attributes:
+      label: RDN version and revision
+      placeholder: 1.0.0 rev. 1
