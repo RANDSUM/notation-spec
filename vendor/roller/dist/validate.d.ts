@@ -63,6 +63,15 @@ interface UniqueOptions {
 interface CountOptions extends ComparisonOptions {
 	/** If true, below-threshold count subtracts from above-threshold count */
 	deduct?: boolean;
+	/**
+	* Conditions that count more than 1 (`#{>=7,10*2}`), by weight, ascending. Every
+	* condition is also in the options above; a die counts the largest weight it matches.
+	*/
+	weights?: CountWeight[];
+}
+/** The conditions of a Count that carry one weight (RDN 8.8.1). */
+interface CountWeight extends ComparisonOptions {
+	weight: number;
 }
 interface ModifierOptions {
 	/** Cap roll values to a range */
@@ -99,8 +108,6 @@ interface ModifierOptions {
 	modulo?: number;
 	/** Wild die: compound on max, remove wild + highest on 1 (D6 System) */
 	wildDie?: boolean;
-	/** Multiply final total (after all other modifiers) */
-	multiplyTotal?: number;
 	/** Explode through a sequence of die sizes */
 	explodeSequence?: number[];
 	/** Explode each die once: a new die never explodes */
@@ -124,7 +131,7 @@ interface ExplodeLimitOptions {
 * which is d100); the remaining kinds are the special dice whose face semantics
 * must survive parsing.
 */
-type ParsedDieType = "standard" | "percentile" | "fate" | "custom" | "draw" | "geometric" | "zeroBias" | "coin";
+type ParsedDieType = "standard" | "percentile" | "fate" | "custom" | "draw" | "zeroBias" | "coin";
 /**
 * The result of parsing a dice notation string.
 * Similar to RollOptions but with sides always numeric and
@@ -143,7 +150,7 @@ interface ParsedNotationOptions {
 	label?: string;
 	/**
 	* The die-type of this pool. Present for special dice (fate, custom faces,
-	* draw, geometric, zero-bias, percentile) so their semantics are not lost when
+	* draw, zero-bias, percentile) so their semantics are not lost when
 	* a notation string is parsed to options; absent (or 'standard') for plain NdS.
 	*/
 	dieType?: ParsedDieType;

@@ -41,6 +41,15 @@ interface UniqueOptions {
 interface CountOptions extends ComparisonOptions {
 	/** If true, below-threshold count subtracts from above-threshold count */
 	deduct?: boolean;
+	/**
+	* Conditions that count more than 1 (`#{>=7,10*2}`), by weight, ascending. Every
+	* condition is also in the options above; a die counts the largest weight it matches.
+	*/
+	weights?: CountWeight[];
+}
+/** The conditions of a Count that carry one weight (RDN 8.8.1). */
+interface CountWeight extends ComparisonOptions {
+	weight: number;
 }
 interface ModifierOptions {
 	/** Cap roll values to a range */
@@ -77,8 +86,6 @@ interface ModifierOptions {
 	modulo?: number;
 	/** Wild die: compound on max, remove wild + highest on 1 (D6 System) */
 	wildDie?: boolean;
-	/** Multiply final total (after all other modifiers) */
-	multiplyTotal?: number;
 	/** Explode through a sequence of die sizes */
 	explodeSequence?: number[];
 	/** Explode each die once: a new die never explodes */
@@ -151,14 +158,6 @@ type CustomFacesNotation = `${"d" | "D"}{${string}}` | `${number}${"d" | "D"}{${
 */
 type DrawDieNotation = `${"dd" | "DD" | "Dd" | "dD"}${number}` | `${number}${"dd" | "DD" | "Dd" | "dD"}${number}`;
 /**
-* Geometric die notation: roll dN again while it shows N, summing every roll.
-* `g6` rolls a d6, and again on each 6; the result is the sum of the rolls.
-* Supports quantity prefix: `3g6` performs 3 independent geometric rolls.
-*
-* Case-insensitive: g6 and G6 are equivalent.
-*/
-type GeometricDieNotation = `${"g" | "G"}${number}` | `${number}${"g" | "G"}${number}`;
-/**
 * Valid input types for the roll() function.
 *
 * @template T - Type for custom dice faces
@@ -175,14 +174,15 @@ type GeometricDieNotation = `${"g" | "G"}${number}` | `${number}${"g" | "G"}${nu
 * ```
 */
 /**
-* Notation that opens with a parenthesis, a pool group or a number before an
-* operator, or with a die before a parenthesis or group (RDN 8.7, 8.10):
-* `(1d8+4)*2`, `{1d20,1d20}kl+5`, `2*1d6`, `3+1d6`, `2d8-(1d4)`.
+* Notation that opens with a parenthesis, a pool group, a function or a number
+* before an operator, or with a die before a parenthesis, group or function
+* (RDN 5.3 to 5.5): `(1d8+4)*2`, `{1d20,1d20}kl+5`, `floor(1d20/2)`, `2*1d6`,
+* `3+1d6`, `2d8-(1d4)`, `1d20+floor(1d6/2)`.
 * `validateNotation` or `roll()` decides whether the rest is valid.
 */
-type ExpressionNotation = `${"" | "+" | "-"}(${string}` | `${"" | "+" | "-"}{${string}` | `${number}${"*" | "+" | "-" | "%" | "//"}${string}` | `${number | ""}${"d" | "D"}${number}${"+" | "-" | "*" | "%" | "//"}${"(" | "{"}${string}`;
+type ExpressionNotation = `${"" | "+" | "-"}(${string}` | `${"" | "+" | "-"}{${string}` | `${"" | "+" | "-"}${FunctionSpelling}(${string}` | `${number}${"*" | "+" | "-" | "%" | "//"}${string}` | `${number | ""}${"d" | "D"}${number}${"+" | "-" | "*" | "%" | "//"}${string}${"(" | "{"}${string}`;
 /** One argument of `roll()`: dice notation, or a number of sides for one die. */
-type RollArgument<_T = string> = DiceNotation | ExpressionNotation | FateDieNotation | PercentileDie | ZeroBiasNotation | CustomFacesNotation | DrawDieNotation | GeometricDieNotation | number;
+type RollArgument<_T = string> = DiceNotation | ExpressionNotation | FateDieNotation | PercentileDie | ZeroBiasNotation | CustomFacesNotation | DrawDieNotation | number;
 /**
 * The die a draw is for, which the roller passes to its random source: `sides`,
 * and on a Fate or zero-bias die its faces in order. The draw picks the face at
@@ -250,8 +250,6 @@ interface RollParams<T = string> {
 	numericFaces?: readonly number[];
 	/** Draw without replacement (DD notation) */
 	draw?: true;
-	/** Geometric die: each die rolls again while it shows its maximum, summing every roll */
-	geometric?: true;
 }
 /**
 * One step of a roll, recorded as it ran: the dice as first rolled, then one
@@ -297,7 +295,12 @@ type RollStep = {
 	readonly value: number;
 };
 /** An operator of a roll's arithmetic. */
-type RollOperator = "+" | "-" | "*" | "//" | "%";
+type RollOperator = "+" | "-" | "*" | "/" | "//" | "%";
+/** A value that is not an integer, within a rounding function's argument (RDN 5.4): in lowest terms. */
+interface RollFraction {
+	readonly numerator: number;
+	readonly denominator: number;
+}
 /**
 * A roll's expression as it ran: each node of the notation's tree with the
 * value it produced, so the records show how the dice reached the total.
@@ -322,9 +325,9 @@ type RollExpression = ({
 	readonly left: RollExpression;
 	readonly right: RollExpression;
 } | {
-	/** `**N`: everything before it, times `factor` */
-	readonly kind: "multiplyTotal";
-	readonly factor: number;
+	/** `floor(…)`, `ceil(…)`, `round(…)` or `abs(…)`: its value is an integer */
+	readonly kind: "function";
+	readonly name: "floor" | "ceil" | "round" | "abs";
 	readonly operand: RollExpression;
 } | {
 	/**
@@ -343,8 +346,11 @@ type RollExpression = ({
 	readonly notation: string;
 	/** What it does, in words: `Multiply by 2`; absent on a die expression and a number */
 	readonly description?: string;
-	/** The value it produced; null only for a die expression with string faces */
-	readonly value: number | null;
+	/**
+	* The value it produced; null only for a die expression with string faces. Within
+	* the argument of floor, ceil or round (where `/` divides exactly) it can be a fraction.
+	*/
+	readonly value: number | RollFraction | null;
 };
 /**
 * Complete record of a single roll execution.

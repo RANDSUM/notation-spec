@@ -1,7 +1,7 @@
 import type { ClaimsReport, TestOutcome } from './claims'
 import type { ClaimsFile, ConformanceFile } from './types'
-import { LEVELS } from './levels'
-import { LEXER, LEXER_1_0, type Lexer } from './lex'
+import { LEVELS, sectionsOf } from './levels'
+import { LEXERS, type Lexer } from './lex'
 import { badgeMarkdown, type ConformanceReport } from './runner'
 
 /** Counts of one layer (a conformance level) of a run. */
@@ -103,7 +103,7 @@ function featureSummaries(
   report: ConformanceReport,
   claims: ClaimsReport | undefined
 ): readonly FeatureSummary[] {
-  const lexer = [LEXER, LEXER_1_0].find(l => l.version === file.specVersion)
+  const lexer = LEXERS.find(l => l.version === file.specVersion)
   if (lexer === undefined) return []
   type Item = {
     readonly features: ReadonlySet<string>
@@ -405,31 +405,31 @@ export function formatSummary(summary: ConformanceSummary): string {
   const lines = [
     `Conformance report: ${summary.claim.replace(' conformant', '')}`,
     '',
-    `  ${'Level'.padEnd(24)}${'Status'.padEnd(10)}${'Vectors'.padEnd(22)}Claim tests`,
+    `  ${'Level'.padEnd(26)}${'Status'.padEnd(10)}${'Vectors'.padEnd(22)}Claim tests`,
     ...summary.layers.map(layer =>
       [
         '  ',
-        `${layer.level} ${layer.name}`.padEnd(24),
+        `${layer.level} ${layer.name}`.padEnd(26),
         (layer.required ? 'required' : 'beyond').padEnd(10),
         ratio(layer.vectors),
         ratio(layer.tests).trimEnd()
       ].join('')
     ),
-    `  ${'Errors'.padEnd(24)}${'required'.padEnd(10)}${ratio(summary.errors.vectors)}${ratio(summary.errors.tests).trimEnd()}`,
+    `  ${'Errors'.padEnd(26)}${'required'.padEnd(10)}${ratio(summary.errors.vectors)}${ratio(summary.errors.tests).trimEnd()}`,
     '',
     '  Errors (notation that MUST be rejected) are required at every level. Above',
-    '  the claimed level a rejection is allowed; a wrong result is not (Section 10.6).'
+    `  the claimed level a rejection is allowed; a wrong result is not (${sectionsOf(summary.specVersion).claiming}).`
   ]
   lines.push('')
   if (summary.profiles.length === 0) {
     lines.push(`  Profiles: RDN ${summary.specVersion} defines none.`)
   } else {
     lines.push(
-      `  ${'Profile'.padEnd(24)}${'Status'.padEnd(10)}${'Vectors'.padEnd(22)}Claim tests`,
+      `  ${'Profile'.padEnd(26)}${'Status'.padEnd(10)}${'Vectors'.padEnd(22)}Claim tests`,
       ...summary.profiles.map(p =>
         [
           '  ',
-          p.name.padEnd(24),
+          p.name.padEnd(26),
           (p.claimed ? 'claimed' : 'optional').padEnd(10),
           ratio({ ...p.vectors, rejected: 0 }),
           ratio({ ...p.tests, rejected: 0 }).trimEnd()
@@ -464,11 +464,11 @@ export function formatSummary(summary: ConformanceSummary): string {
   if (!summary.conformant && summary.features.length > 0) {
     lines.push(
       '',
-      `  ${'Feature'.padEnd(24)}${'Level'.padEnd(7)}${'Passed'.padEnd(10)}Not passed`,
+      `  ${'Feature'.padEnd(26)}${'Level'.padEnd(7)}${'Passed'.padEnd(10)}Not passed`,
       ...summary.features.map(f =>
         [
           '  ',
-          f.feature.padEnd(24),
+          f.feature.padEnd(26),
           String(f.level).padEnd(7),
           `${f.passed}/${f.total}`.padEnd(10),
           [

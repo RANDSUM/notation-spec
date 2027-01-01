@@ -206,13 +206,21 @@ function recordOf(expression: RollExpression, records: readonly RollRecord[]): R
   }
 }
 
+/** A value that is always whole: a die expression's, a function's or a group's (RDN 1.0.0 Section 5.4). */
+function whole(node: RollExpression): number | null {
+  if (typeof node.value === 'object' && node.value !== null) {
+    throw new Error(`${node.notation} has a fraction for its value`)
+  }
+  return node.value
+}
+
 function nodeOf(node: RollExpression, keys: readonly string[]): RecordNode {
   const { value } = node
   switch (node.kind) {
     case 'dice': {
       const pool = keys.indexOf(node.key)
       if (pool === -1) throw new Error(`roll()'s expression names ${node.key}, which no record has`)
-      return { kind: 'dice', pool, value }
+      return { kind: 'dice', pool, value: whole(node) }
     }
     case 'number':
       return { kind: 'number', value }
@@ -228,12 +236,12 @@ function nodeOf(node: RollExpression, keys: readonly string[]): RecordNode {
         right: nodeOf(node.right, keys),
         value
       }
-    case 'multiplyTotal':
+    case 'function':
       return {
-        kind: 'multiplyTotal',
-        factor: node.factor,
+        kind: 'function',
+        name: node.name,
         operand: nodeOf(node.operand, keys),
-        value
+        value: whole(node)
       }
     case 'group':
       return {
@@ -248,7 +256,7 @@ function nodeOf(node: RollExpression, keys: readonly string[]): RecordNode {
           },
           ...node.steps.map(stepOf)
         ],
-        value
+        value: whole(node)
       }
   }
 }

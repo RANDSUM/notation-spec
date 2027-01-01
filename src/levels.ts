@@ -69,3 +69,22 @@ export function requiredIds(
     .map(v => v.id)
   return [...idsForLevel(file.conformanceLevels, level), ...spelled]
 }
+
+/**
+ * Where a spec version puts what the runner cites: the conformance levels'
+ * anchor (badges link to it), the section on claiming conformance, and the one
+ * on comparing results. RDN 1.0.0 moved the last two to RDN Conformance.
+ */
+export function sectionsOf(specVersion: string): {
+  readonly levelsAnchor: string
+  readonly claiming: string
+  readonly comparing: string
+} {
+  return Number(specVersion.split('.')[0]) >= 1
+    ? { levelsAnchor: '#11-conformance-levels', claiming: 'Section C2', comparing: 'Section C4' }
+    : {
+        levelsAnchor: '#10-conformance-levels',
+        claiming: 'Section 10.6',
+        comparing: 'Section 11.3'
+      }
+}

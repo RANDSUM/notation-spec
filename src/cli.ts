@@ -45,13 +45,13 @@ import {
 } from './report'
 import { claimsFileProblems, vectorsFileProblems } from './files'
 import type { ClaimsFile, ConformanceFile } from './types'
-import bundled from '../vectors/v0.15.0.json' with { type: 'json' }
-import bundledClaims from '../claims/v0.15.0.json' with { type: 'json' }
+import bundled from '../vectors/v1.0.0.json' with { type: 'json' }
+import bundledClaims from '../claims/v1.0.0.json' with { type: 'json' }
 import manifest from '../package.json' with { type: 'json' }
 
 /**
  * The package version and the RDN version are two numbers: @randsum/notation-spec
- * 0.11.3 ships RDN 0.15.0. The runner names both.
+ * 0.12.0 ships RDN 1.0.0. The runner names both.
  */
 const banner = (specVersion: string): string =>
   `rdn-conformance: @randsum/notation-spec ${manifest.version}, RDN ${specVersion}`

@@ -266,7 +266,8 @@ describe('alternative spellings match Table 8.9', () => {
 // vector tokenizes, the lexicon carries enough for another implementation to
 // generate its own.
 import vectorsFile from '../vectors/v0.15.0.json'
-import { lex } from '../src/lex'
+import { LEXER_0_15 } from '../src/lex'
+const { lex } = LEXER_0_15
 
 describe('a lexer generated from the lexicon', () => {
   const valid = vectorsFile.vectors.filter(v => !('expectedError' in v))
