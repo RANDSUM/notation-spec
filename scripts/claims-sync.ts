@@ -1,8 +1,9 @@
 /**
  * Brings the claims file in step with the spec text:
  *
- *   bun scripts/claims-sync.ts
+ *   bun scripts/claims-sync.ts [claims/v<version>.json]
  *
+ * With no argument it syncs the newest published version's file.
  * A claim whose text is unchanged keeps its id, its check and the tests that
  * cite it. A new or reworded sentence gets a new id (`<section>#<next>`) and
  * `check: "test"`, so `__tests__/claims.test.ts` fails until a claim test cites
@@ -17,12 +18,17 @@ import type { Claim, ClaimsFile } from '../src/types'
 import { extractClaims } from './claims-extract'
 
 const ROOT = join(import.meta.dir, '..')
-const PATH = join(ROOT, 'claims/v0.15.0.json')
+const PATH = join(ROOT, process.argv[2] ?? 'claims/v0.15.0.json')
 
 const sectionOfId = (id: string): string => id.slice(0, id.lastIndexOf('#'))
 
 const previous = JSON.parse(readFileSync(PATH, 'utf8')) as ClaimsFile
-const extracted = extractClaims(readFileSync(join(ROOT, previous.spec), 'utf8'))
+// RDN 1.0.0 and later take claims from the core document and RDN Conformance,
+// whose unnumbered sections are prefixed so their ids stay apart.
+const documents = typeof previous.spec === 'string' ? [previous.spec] : previous.spec
+const extracted = documents.flatMap((path, i) =>
+  extractClaims(readFileSync(join(ROOT, path), 'utf8'), i === 0 ? '' : 'conformance-')
+)
 
 const byText = new Map<string, Claim[]>()
 previous.claims.forEach(claim => {

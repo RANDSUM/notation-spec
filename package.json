@@ -24,6 +24,7 @@
     "./claims/*.json": "./claims/*.json",
     "./lexicon/*.json": "./lexicon/*.json",
     "./schema/*.json": "./schema/*.json",
+    "./dialects/*.json": "./dialects/*.json",
     "./spec/*.md": "./spec/*.md",
     "./package.json": "./package.json"
   },
@@ -38,6 +39,7 @@
     "claims",
     "lexicon",
     "schema",
+    "dialects",
     "examples/skeleton",
     "LICENSE",
     "README.md"

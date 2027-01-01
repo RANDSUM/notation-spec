@@ -8,14 +8,16 @@ The specification of the RANDSUM Dice Notation (RDN), a format for dice rolls in
 - **Claims and claim tests:** [`claims/v0.15.0.json`](claims/v0.15.0.json), described by [`schema/claims.schema.json`](schema/claims.schema.json)
 - **Lexicon:** [`lexicon/v0.15.0.json`](lexicon/v0.15.0.json), described by [`schema/lexicon.schema.json`](schema/lexicon.schema.json): every token of the grammar with its operand (ABNF and a regular expression), feature, level and section, and each modifier's faceted record, as data to generate a lexer from
 - **Badges:** https://notation.randsum.dev/conformance/
+- **Next:** RDN 1.0.0 is a draft, in this repository beside 0.15.0 and not yet what the runner uses: the specification split into [`spec/v1.0.0.md`](spec/v1.0.0.md) (the core), [`spec/conformance/v1.0.0.md`](spec/conformance/v1.0.0.md) (RDN Conformance) and [`spec/guide/v1.0.0.md`](spec/guide/v1.0.0.md) (the Implementer's Guide), with [`vectors/v1.0.0.json`](vectors/v1.0.0.json), [`claims/v1.0.0.json`](claims/v1.0.0.json), [`lexicon/v1.0.0.json`](lexicon/v1.0.0.json) and the first dialect overlay, [`dialects/caith/v1.0.0.json`](dialects/caith/v1.0.0.json). It adds `floor`, `ceil`, `round` and `abs`, weighted counts (`#{>=7,10*2}`), reserved characters and dialects, moves Keep Middle to Level 4, makes the other tools' spellings profiles beside a level, and retires `**` and geometric dice. It ships once the reference roller passes it.
 
 | Path | What it is | Licence |
 | --- | --- | --- |
-| `spec/` | The specification, one Markdown file per version | [CC BY 4.0](spec/LICENSE.md) |
+| `spec/` | The specification, one Markdown file per version; from 1.0.0 also `spec/conformance/` and `spec/guide/` | [CC BY 4.0](spec/LICENSE.md) |
 | `vectors/` | Conformance test vectors, one JSON file per version | [MIT](LICENSE) |
 | `claims/` | Every claim of the specification, and the claim tests that check them, one JSON file per version | [MIT](LICENSE) |
 | `lexicon/` | The notation's tokens and modifier records as data, one JSON file per version, checked against the specification | [MIT](LICENSE) |
-| `schema/` | JSON Schema for the vectors, claims and lexicon files | [MIT](LICENSE) |
+| `dialects/` | Dialect overlays: the forms a dialect reads as another tool does, from RDN 1.0.0 | [MIT](LICENSE) |
+| `schema/` | JSON Schema for the vectors, claims, lexicon and dialect files | [MIT](LICENSE) |
 | `src/`, `examples/` | The `rdn-conformance` runner and example adapters | [MIT](LICENSE) |
 
 ## Prove your roller conforms

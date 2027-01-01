@@ -1,5 +1,5 @@
 /**
- * Every vectors, claims and lexicon file, of every version, validated against its
+ * Every vectors, claims, lexicon and dialect file, of every version, validated against its
  * JSON Schema by a real validator (Ajv, draft 2020-12), so a schema that does not
  * say what the files hold, or a file that breaks its schema, fails here. The
  * other tests check that each field is one the schema names; this checks types,
@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import Ajv2020 from 'ajv/dist/2020'
 import claimsSchema from '../schema/claims.schema.json'
 import conformanceSchema from '../schema/conformance.schema.json'
+import dialectSchema from '../schema/dialect.schema.json'
 import lexiconSchema from '../schema/lexicon.schema.json'
 import { claimsFileProblems, vectorsFileProblems } from '../src/files'
 
@@ -30,7 +31,8 @@ const read = (path: string): unknown => JSON.parse(readFileSync(join(ROOT, path)
 const cases = [
   { dir: 'vectors', schema: conformanceSchema.$id },
   { dir: 'claims', schema: claimsSchema },
-  { dir: 'lexicon', schema: lexiconSchema }
+  { dir: 'lexicon', schema: lexiconSchema },
+  { dir: 'dialects/caith', schema: dialectSchema }
 ] as const
 
 for (const { dir, schema } of cases) {

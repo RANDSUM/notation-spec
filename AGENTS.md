@@ -12,6 +12,8 @@ The home of the RANDSUM Dice Notation spec, its conformance vectors, its claims 
 - `src/runner.ts` — `runConformance()`, `judge()` and `score()`: the protocol types, the comparison rules (spec Section 11.3, including the `unseeded` checks) and level scoring. `src/cli.ts` is the bin: it bundles the latest vectors file and drives an adapter process over JSON Lines.
 - `examples/randsum-roller/` — the reference adapter. `evaluate.ts` maps a request onto `roll()` from `@randsum/roller` (a devDependency, `file:./vendor/roller`, used only here and in tests); `adapter.ts` is its stdio loop. `examples/skeleton/adapter.py` is the starting point the README offers other languages.
 
+- RDN 1.0.0 is drafted beside the published version: the core `spec/v1.0.0.md`, RDN Conformance `spec/conformance/v1.0.0.md` (sections `C1` to `C9`, whose claim ids start with `C` or, for unnumbered sections, `conformance-`), the informative `spec/guide/v1.0.0.md`, the 1.0.0 vectors, claims and lexicon, and dialect overlays in `dialects/<name>/v<version>.json` (`schema/dialect.schema.json`). The runner, `src/cli.ts`, `src/lex.ts`'s default lexer and the reference-adapter tests stay on 0.15.0 until `vendor/roller/` implements 1.0.0; `__tests__/rdn-1.0.test.ts` holds the 1.0.0 files to the 1.0.0 text meanwhile, and `bun scripts/claims-sync.ts claims/v1.0.0.json` syncs its claims.
+
 `src/types.ts` is the vectors' TypeScript shape. Keep it, the schema and the spec's Section 11.3 field list in step.
 
 ## Tests

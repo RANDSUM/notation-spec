@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://notation.randsum.dev/conformance/dialect.schema.json",
+  "title": "RDN dialect overlay",
+  "description": "A dialect of RANDSUM Dice Notation (RDN 1.0.0 Appendix C.2): the forms of Table 9.1 it reads as another tool does, each as the RDN form it rewrites to. Every spelling it does not list keeps its RDN meaning.",
+  "type": "object",
+  "required": ["dialect", "specVersion", "description", "status", "spellings"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "$id": { "type": "string", "format": "uri" },
+    "dialect": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "specVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "description": { "type": "string" },
+    "status": { "enum": ["provisional", "registered", "retired"] },
+    "spellings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["form", "meaning", "rdn", "example"],
+        "additionalProperties": false,
+        "properties": {
+          "form": {
+            "description": "The form, as the Form column of Table 9.1 writes it.",
+            "type": "string"
+          },
+          "meaning": { "type": "string" },
+          "rdn": { "description": "The RDN form it rewrites to.", "type": "string" },
+          "example": {
+            "type": "object",
+            "required": ["notation", "rdn"],
+            "additionalProperties": false,
+            "properties": {
+              "notation": { "type": "string" },
+              "rdn": {
+                "description": "The RDN notation the example rolls exactly as.",
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
