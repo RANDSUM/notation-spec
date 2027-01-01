@@ -3,8 +3,8 @@
  * rdn-conformance: run the RDN conformance vectors against any implementation.
  *
  *   rdn-conformance [--vectors <file>] [--claims <file>] [--no-claims] [--require-claims]
- *                   [--level <n>] [--records] [--descriptions] [--seeded] [--json] [--timeout <ms>]
- *                   -- <adapter command...>
+ *                   [--level <n>] [--records] [--descriptions] [--seeded] [--spellings <list>]
+ *                   [--json] [--timeout <ms>] -- <adapter command...>
  *
  * The adapter is a process in any language. The runner writes one JSON request per
  * line to its stdin and reads one JSON response per line from its stdout (see the
@@ -19,7 +19,9 @@
  * the Records profile beside the level (Section 10.9.1), which must then hold.
  * --descriptions checks each step's description as well and claims the
  * Descriptions profile beside Records (Section 10.9.2). --seeded rolls with
- * seeds and claims the Seeded profile (Section 10.9.3).
+ * seeds and claims the Seeded profile (Section 10.9.3). --spellings foundry,d20
+ * claims those spelling profiles (RDN 1.0.0 Conformance Section C3.4): their
+ * vectors and claim tests are then required at their levels.
  */
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -49,7 +51,7 @@ import manifest from '../package.json' with { type: 'json' }
 
 /**
  * The package version and the RDN version are two numbers: @randsum/notation-spec
- * 0.11.2 ships RDN 0.15.0. The runner names both.
+ * 0.11.3 ships RDN 0.15.0. The runner names both.
  */
 const banner = (specVersion: string): string =>
   `rdn-conformance: @randsum/notation-spec ${manifest.version}, RDN ${specVersion}`
@@ -65,13 +67,16 @@ interface Options {
   readonly records: boolean
   readonly descriptions: boolean
   readonly seeded: boolean
+  /** The spelling profiles claimed (Section C3.4). */
+  readonly spellings: readonly string[]
   readonly json: boolean
   readonly timeout: number
   readonly command: readonly string[]
 }
 
 const USAGE = `Usage: rdn-conformance [--version] [--vectors <file>] [--claims <file>] [--no-claims] [--require-claims]
-                      [--level <1-4>] [--records] [--descriptions] [--seeded] [--json]
+                      [--level <1-4>] [--records] [--descriptions] [--seeded]
+                      [--spellings <foundry,roll20,d20,rpg-dice-roller>] [--json]
                       [--timeout <ms>]
                       -- <adapter command...>
 
@@ -80,6 +85,14 @@ an adapter process, and ends with a report for the level you claim (--level), or
 without --level for the highest level the vectors reach.
 The adapter reads one JSON request per line on stdin and writes one JSON response
 per line on stdout. See https://github.com/RANDSUM/notation-spec#adapter-protocol`
+
+/** Each spelling profile, and its name in a claim (RDN 1.0.0 Conformance Section C3.4). */
+const SPELLING_NAMES: Readonly<Record<string, string>> = {
+  foundry: 'Foundry spellings',
+  roll20: 'Roll20 spellings',
+  d20: 'd20 spellings',
+  'rpg-dice-roller': 'rpg-dice-roller spellings'
+}
 
 function usage(message: string): never {
   process.stderr.write(`${message}\n\n${USAGE}\n`)
@@ -113,6 +126,12 @@ function parseArgs(argv: readonly string[]): Options {
   const timeout = Number(value('--timeout') ?? '5000')
   if (!Number.isFinite(timeout) || timeout <= 0) usage('--timeout must be a positive number')
   if (command.length === 0) usage('Give the adapter command after --')
+  const spellingsText = value('--spellings')
+  const spellings = spellingsText === undefined ? [] : spellingsText.split(',').map(s => s.trim())
+  const unknown = spellings.filter(s => !(s in SPELLING_NAMES))
+  if (unknown.length > 0) {
+    usage(`--spellings takes ${Object.keys(SPELLING_NAMES).join(', ')}; not ${unknown.join(', ')}`)
+  }
   const vectors = value('--vectors')
   const claims = value('--claims')
   const runClaims = !flags.includes('--no-claims')
@@ -132,6 +151,7 @@ function parseArgs(argv: readonly string[]): Options {
     records: flags.includes('--records') || flags.includes('--descriptions'),
     descriptions: flags.includes('--descriptions'),
     seeded: flags.includes('--seeded'),
+    spellings,
     json: flags.includes('--json'),
     timeout,
     command
@@ -318,7 +338,8 @@ async function main(): Promise<void> {
     const checks = {
       records: options.records,
       descriptions: options.descriptions,
-      seeded: options.seeded
+      seeded: options.seeded,
+      spellings: options.spellings
     }
     const report = await runConformance(file, adapter.evaluate, checks)
     const level = options.level ?? Math.max(1, report.highestLevel)
@@ -334,7 +355,31 @@ async function main(): Promise<void> {
       : []),
     ...(options.runClaims && claimsFile.tests.some(isSeededTest)
       ? [seededProfile(claims, options.seeded)]
-      : [])
+      : []),
+    // A spelling profile's vectors and tests are in the level's own counts once claimed
+    ...options.spellings.map(s => {
+      const passed = new Set(report.outcomes.filter(o => o.passed).map(o => o.id))
+      const vectors = file.vectors.filter(
+        v => v.profiles?.includes(s) === true && !v.expectedError && v.conformanceLevel <= level
+      )
+      const tests = (claims?.tests ?? []).filter(
+        t => t.required && claimsFile.tests.find(c => c.id === t.id)?.profiles?.includes(s) === true
+      )
+      const failing = [
+        ...vectors.filter(v => !passed.has(v.id)).map(v => v.id),
+        ...tests.filter(t => t.status !== 'pass').map(t => t.id)
+      ]
+      return {
+        name: SPELLING_NAMES[s] ?? s,
+        claimed: true,
+        vectors: {
+          total: vectors.length,
+          passed: vectors.length - vectors.filter(v => !passed.has(v.id)).length
+        },
+        tests: { total: tests.length, passed: tests.filter(t => t.status === 'pass').length },
+        problems: failing.length === 0 ? [] : [`failing: ${failing.join(', ')}`]
+      }
+    })
   ]
   const summary = summarize(
     file,

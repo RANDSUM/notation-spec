@@ -1,5 +1,11 @@
 # @randsum/notation-spec
 
+## 0.11.3
+
+### Patch Changes
+
+- Spelling profiles in the runner (RDN Conformance 1.0.0 Section C3.4): a vector or claim test with `profiles` is required only when one of them is claimed, with `--spellings foundry,d20` on the command line or `spellings` in `RunOptions` and `ClaimsOptions`. A spelling an implementation accepts but answers wrongly still fails. `conformanceLevels` in `vectors/v1.0.0.json` no longer lists the spelled vectors, as Section C4 says; `requiredIds` and `spellingClaimed` are exported, and `ConformanceVector` and `ClaimTest` gain `profiles`.
+
 ## 0.11.2
 
 ### Patch Changes
