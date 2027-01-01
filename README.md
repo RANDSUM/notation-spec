@@ -3,12 +3,12 @@
 The specification of the RANDSUM Dice Notation (RDN), a format for dice rolls in tabletop games (`4d6L`, `1d20+5`, `3d6!{>5}`), with its conformance test vectors, a claim test for every checkable claim of the text, and a runner that proves which conformance level an implementation reaches.
 
 - **Read it:** https://notation.randsum.dev/
-- **Version:** RDN 0.15.0 (draft community specification), in the npm package `@randsum/notation-spec` 0.10.3. The two numbers are separate: the package version counts releases of this package (spec revisions, vectors, claim tests and the runner), the RDN version counts versions of the notation. Each package release ships the newest RDN version, with the older ones beside it; `npx @randsum/notation-spec --version` prints both.
+- **Version:** RDN 0.15.0 (draft community specification), in the npm package `@randsum/notation-spec` 0.11.0. The two numbers are separate: the package version counts releases of this package (spec revisions, vectors, claim tests and the runner), the RDN version counts versions of the notation. Each package release ships the newest RDN version, with the older ones beside it; `npx @randsum/notation-spec --version` prints both.
 - **Vectors:** [`vectors/v0.15.0.json`](vectors/v0.15.0.json), described by [`schema/conformance.schema.json`](schema/conformance.schema.json)
 - **Claims and claim tests:** [`claims/v0.15.0.json`](claims/v0.15.0.json), described by [`schema/claims.schema.json`](schema/claims.schema.json)
 - **Lexicon:** [`lexicon/v0.15.0.json`](lexicon/v0.15.0.json), described by [`schema/lexicon.schema.json`](schema/lexicon.schema.json): every token of the grammar with its operand (ABNF and a regular expression), feature, level and section, and each modifier's faceted record, as data to generate a lexer from
 - **Badges:** https://notation.randsum.dev/conformance/
-- **Next:** RDN 1.0.0 is a draft, in this repository beside 0.15.0 and not yet what the runner uses: the specification split into [`spec/v1.0.0.md`](spec/v1.0.0.md) (the core), [`spec/conformance/v1.0.0.md`](spec/conformance/v1.0.0.md) (RDN Conformance) and [`spec/guide/v1.0.0.md`](spec/guide/v1.0.0.md) (the Implementer's Guide), with [`vectors/v1.0.0.json`](vectors/v1.0.0.json), [`claims/v1.0.0.json`](claims/v1.0.0.json), [`lexicon/v1.0.0.json`](lexicon/v1.0.0.json) and the first dialect overlay, [`dialects/caith/v1.0.0.json`](dialects/caith/v1.0.0.json). It adds `floor`, `ceil`, `round` and `abs`, weighted counts (`#{>=7,10*2}`), reserved characters and dialects, moves Keep Middle to Level 4, makes the other tools' spellings profiles beside a level, and retires `**` and geometric dice. It ships once the reference roller passes it.
+- **Next:** RDN 1.0.0 is a draft, in this repository beside 0.15.0 and not yet what the runner uses: the specification split into [`spec/v1.0.0.md`](spec/v1.0.0.md) (the core), [`spec/conformance/v1.0.0.md`](spec/conformance/v1.0.0.md) (RDN Conformance) and [`spec/guide/v1.0.0.md`](spec/guide/v1.0.0.md) (the Implementer's Guide), with [`vectors/v1.0.0.json`](vectors/v1.0.0.json), [`claims/v1.0.0.json`](claims/v1.0.0.json), [`lexicon/v1.0.0.json`](lexicon/v1.0.0.json) and the first dialect overlay, [`dialects/caith/v1.0.0.json`](dialects/caith/v1.0.0.json). It adds `floor`, `ceil`, `round` and `abs`, weighted counts (`#{>=7,10*2}`), reserved characters and dialects, moves Keep Middle to Level 4, makes the other tools' spellings profiles beside a level, and retires `**` and geometric dice. The package ships these files so implementations can build against them (`--vectors` and `--claims` run them); the runner bundles 1.0.0 once the reference roller passes it.
 
 | Path | What it is | Licence |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ Conformance comes in four levels, each a superset of the one before (spec Sectio
 3. The runner prints each level's vector results, then the claim tests, and ends with a report for the level you claim with `--level` (without it, the highest level the vectors reach):
 
    ```
-   rdn-conformance: @randsum/notation-spec 0.10.3, RDN 0.15.0
+   rdn-conformance: @randsum/notation-spec 0.11.0, RDN 0.15.0
    ...
    Conformance report: RDN 0.15.0 Level 2 (VTT Baseline)
 
