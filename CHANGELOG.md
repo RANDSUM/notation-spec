@@ -1,5 +1,14 @@
 # @randsum/notation-spec
 
+## 0.10.3
+
+### Patch Changes
+
+- RDN 0.15.0 revision 3, from the January 2027 audit of where features meet. Stated: a Keep of more dice than the pool holds when it runs keeps every die, and a positional Drop of more empties it (6.5.4, 6.7.1, Appendix B); `L` and `H` are one modifier for repeats, while Keep and Keep Middle run where written (6.9); a pool group's positional Drop takes fewer than its members, and Section 6.9's rules apply to a group (8.10); a repeat that adds up adds a record step, a repeated flag one (10.9.1); an annotation names the last die expression before it (6.8.2); an explosion triggers on the die's largest face, and `1d1W` takes the maximum branch (6.5.6, 6.5.10); every condition user and its bare integer (5, 5.3); an integer face's written form (4.2); crossed Cap bounds (6.4.2); a coin call on a value no coin shows (4.5.4). Changed: modifiers on string faces MUST be rejected (4.2); whitespace inside braces only in a pool group (8.2); a bare condition after any brace-less explosion spelling MUST be rejected (8.9); `xNc` takes an operator (8.9); the Count overlap rule holds in deduct mode only (6.6.2); partial conformance counts result vectors only (10.6). Added: the description of an Explode Sequence with no sizes (Table 10.3). Corrected: Table 8.9.1's `DN` row (Drop lowest), Appendix A's Margin of Success and Multiply Total rows, the ABNF precedence comment, Table 10.1's Level 2 row, and Appendix G's stale error row for vector 100. Table 8.9.1 gains `!rr<3`, `ec` and `s`, and d20's floored `//`. No vector changes.
+- Claim tests 11119 to 11153 back the new claims; 25 reworded claims are retired and their tests re-pointed.
+- The package's tests check that each Appendix G row gives its vector's notation and says error exactly when the vector expects one.
+- `vendor/roller` moves to RANDSUM/randsum a650fe1 (PR 1572: the Keep and Explode Sequence fixes).
+
 ## 0.10.2
 
 ### Patch Changes

@@ -203,7 +203,7 @@ describe('levels match Table 10.1', () => {
     ['Minus', 'Minus'],
     ['Multiply', 'Multiply'],
     ['Pool Group', 'Pool groups'],
-    ['Parentheses', 'Parentheses, unary minus']
+    ['Parentheses', 'Parentheses']
   ])('%s is at the level of "%s"', (feature, row) => {
     const level = levelOf(row)
     expect(level, row).toBeDefined()

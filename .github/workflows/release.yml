@@ -4,9 +4,11 @@
 # release and the roller change that follows it (AGENTS.md), so it cannot gate
 # the release that roller change waits for. To release, raise "version" in package.json and add its CHANGELOG.md
 # entry in the pull request; this workflow publishes any version npm does not
-# have yet, with npm Trusted Publishing (OIDC, no token), and tags each new
-# spec revision v<version>-rev.<n> with a GitHub release carrying the
-# standalone rdn-conformance binaries.
+# have yet, with npm Trusted Publishing (OIDC, no token). Each new package
+# version gets a GitHub release, package-v<version>, carrying the standalone
+# rdn-conformance binaries and their SHA-256 sums, so a binary always holds the
+# same claim tests as the npm package of that number; each new spec revision is
+# tagged v<version>-rev.<n> with the same binaries.
 #
 # SECURITY: workflow_run runs in this repository's privileged context. Every
 # job checks out only the commit CI passed on main (a push or manual run of
@@ -44,6 +46,7 @@ jobs:
     outputs:
       publish: ${{ steps.npm.outputs.publish }}
       tag: ${{ steps.tag.outputs.tag }}
+      package-tag: ${{ steps.tag.outputs.package-tag }}
     steps:
       - name: Did CI's check job pass?
         id: gate
@@ -91,6 +94,12 @@ jobs:
           else
             echo "tag=$tag" >> "$GITHUB_OUTPUT"
           fi
+          package_tag="package-v$(node -p "require('./package.json').version")"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$package_tag" >/dev/null 2>&1; then
+            echo "$package_tag already exists."
+          else
+            echo "package-tag=$package_tag" >> "$GITHUB_OUTPUT"
+          fi
 
   publish:
     name: Publish to npm
@@ -132,15 +141,16 @@ jobs:
       - run: npm publish --provenance --access public --ignore-scripts
 
   tag:
-    name: Tag the spec revision
+    name: Tag the package version and spec revision
     needs: select
-    if: needs.select.outputs.tag != ''
+    if: needs.select.outputs.tag != '' || needs.select.outputs.package-tag != ''
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: write # the tag and its release
     env:
       TAG: ${{ needs.select.outputs.tag }}
+      PACKAGE_TAG: ${{ needs.select.outputs.package-tag }}
       SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -152,10 +162,22 @@ jobs:
           bun-version-file: .bun-version
       - run: bun install --frozen-lockfile
       - run: bun run build:binaries -- --out "$RUNNER_TEMP/rdn-bin"
-      - name: Tag and release with the binaries
+      - name: SHA-256 sums
+        working-directory: ${{ runner.temp }}/rdn-bin
+        run: sha256sum rdn-conformance-* > SHA256SUMS
+      - name: Release the package version with the binaries
+        if: env.PACKAGE_TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$PACKAGE_TAG" "$RUNNER_TEMP"/rdn-bin/*
+          --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "$PACKAGE_TAG"
+          --notes "Standalone rdn-conformance runners for this npm package version, with the same vectors and claim tests built in. See the README's \"Prove your roller conforms\"."
+      - name: Tag the spec revision with the binaries
+        if: env.TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
           gh release create "$TAG" "$RUNNER_TEMP"/rdn-bin/*
-          --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "$TAG"
+          --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "$TAG" --latest=false
           --notes "Standalone rdn-conformance runners for this spec revision, vectors and claim tests built in. See the README's \"Prove your roller conforms\"."
