@@ -7,8 +7,10 @@ export type {
   ConformanceLevels,
   ConformanceVector,
   ExpectedResult,
+  RecordFraction,
   RecordNode,
   RecordStep,
+  RecordValue,
   ReplayedRoll,
   RollRecordJson
 } from './types'

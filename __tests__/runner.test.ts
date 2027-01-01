@@ -9,11 +9,13 @@ import {
   hasDescriptionsIn,
   hasRecords,
   judge,
+  recordDifference,
   requestFor,
   runConformance
 } from '../src/runner'
 import type { ConformanceFile, ConformanceVector, RollRecordJson } from '../src/types'
 import file from '../vectors/v0.15.0.json'
+import file1 from '../vectors/v1.0.0.json'
 
 const CONFORMANCE_FILE = file as ConformanceFile
 const vector = (id: number): ConformanceVector => {
@@ -63,6 +65,19 @@ describe('the Records profile (Section 10.9.1)', () => {
       reason: 'expected a record, got none'
     })
     expect(judge(withRecord, answer(), { records: true }).record).toEqual({ passed: true })
+  })
+
+  test('a function node is compared by its name, operand and value (RDN 1.0.0)', () => {
+    const floor = (file1 as ConformanceFile).vectors.find(v => v.id === 181)?.expectedRecord
+    if (floor === undefined || Array.isArray(floor)) throw new Error('vector 181 has no record')
+    const want = floor as RollRecordJson
+    expect(recordDifference(want, want)).toBeUndefined()
+    const renamed = JSON.parse(JSON.stringify(want))
+    renamed.expression.name = 'ceil'
+    expect(recordDifference(want, renamed)).toContain('expression.name')
+    const fraction = JSON.parse(JSON.stringify(want))
+    fraction.expression.operand.value = { numerator: 1, denominator: 2 }
+    expect(recordDifference(want, fraction)).toContain('expression.operand.value.numerator')
   })
 
   test('a wrong step fails the record, not the vector', () => {
