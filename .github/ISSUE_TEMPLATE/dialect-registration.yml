@@ -1,0 +1,36 @@
+name: Dialect registration
+description: Register a dialect name for notation another tool reads differently (Appendix C.2).
+labels: [dialect]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Dialect names are first come, first served (Appendix C.3). A dialect exists only for forms another tool reads differently from RDN, never for spellings RDN can accept as aliases. Follow this issue with a pull request adding `dialects/<name>/v<version>.json`.
+  - type: input
+    id: name
+    attributes:
+      label: Dialect name
+      description: Lowercase ASCII letters, digits and hyphens, as written before the colon (`caith:4d6k3`).
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: The tool it follows
+      description: The dice tool whose reading the dialect gives, with a link to its documentation.
+    validations:
+      required: true
+  - type: textarea
+    id: spellings
+    attributes:
+      label: Spellings it changes
+      description: Each spelling, how RDN reads it, and the RDN form it rewrites to in the dialect.
+    validations:
+      required: true
+  - type: input
+    id: contact
+    attributes:
+      label: Contact
+      description: Who maintains the dialect, as a GitHub handle or a project page.
+    validations:
+      required: true
