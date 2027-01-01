@@ -1,5 +1,12 @@
 # @randsum/notation-spec
 
+## 0.11.2
+
+### Patch Changes
+
+- Partial conformance statements work for RDN 1.0.0 vectors: the runner judged each feature with the 0.15.0 lexicon only, so a run of the 1.0.0 files listed no features. It now picks the lexicon of the vectors file's version.
+- RDN 1.0.0 drafts: RDN Conformance says "the alternative spellings of Section 9 of [RDN]" where it said "Table 8.9's spellings", and names Appendix CA for the badges where a broken "Section ??10.7" stood (claims `C2#13` and `C5#19` replace `C2#11` and `C5#1`). Vector 209, `4d6L2K3`, backs the Implementer's Guide's example of Keep counting the dice left after a Drop.
+
 ## 0.11.1
 
 ### Patch Changes
