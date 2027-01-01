@@ -1,8 +1,10 @@
 # @randsum/notation-spec
 
-## Unreleased
+## 0.11.0
 
-- A draft of RDN 1.0.0 beside 0.15.0, from the January 2027 audit. The runner still bundles 0.15.0; 1.0.0 ships once the reference roller implements it.
+### Minor Changes
+
+- The package ships a draft of RDN 1.0.0 beside 0.15.0, from the January 2027 audit, so implementations can build against it. The runner still bundles 0.15.0; `rdn-conformance --vectors vectors/v1.0.0.json --claims claims/v1.0.0.json` runs the 1.0.0 files. 1.0.0 becomes the bundled version once the reference roller implements it.
   - The specification is split into three documents: the core (`spec/v1.0.0.md`: lexical structure, expressions, dice, conditions, modifiers, alternative spellings, errors, levels, grammar and classification), RDN Conformance (`spec/conformance/v1.0.0.md`: claims, profiles, vectors, the adapter protocol, claim and randomness tests, the lexicon) and the informative Implementer's Guide (`spec/guide/v1.0.0.md`).
   - New: the functions `floor`, `ceil`, `round` and `abs`, with exact division `/` inside the first three (Level 3); weighted counts, `#{>=7,10*2}` (Level 4); reserved letters, symbols and names, so later versions and dialects never change a valid notation (Section 4.5); dialects declared as `name:` at the start of a notation, with overlay files and a registry in the lexicon (Appendix C).
   - Changed: Keep Middle moves to Level 4; the other tools' spellings belong to no level and are claimed as spelling profiles (`foundry`, `roll20`, `d20`, `rpg-dice-roller`) beside one, each at the level of the RDN form it stands for; a one-member pool group takes no Keep or Drop; `**` and geometric dice (`gN`) are retired and reserved.
