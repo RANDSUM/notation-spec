@@ -1,4 +1,4 @@
-import { LEVELS, idsForLevel } from './levels'
+import { LEVELS, requiredIds, spellingClaimed } from './levels'
 import type {
   ConformanceFile,
   ConformanceVector,
@@ -106,6 +106,12 @@ export interface RunOptions {
    * 10.9.2). It needs the Records profile, so it checks the records as well.
    */
   readonly descriptions?: boolean
+  /**
+   * The spelling profiles claimed (RDN Conformance 1.0.0 Section C3.4), such as
+   * `foundry`: their vectors are required at their levels. A vector of a profile
+   * not claimed is not required, but a wrong result on it still fails.
+   */
+  readonly spellings?: readonly string[]
 }
 
 export interface LevelOutcome {
@@ -483,17 +489,23 @@ export function judge(
 /** Score vector outcomes against the file's levels (Section 10.6, Appendix G.15). */
 export function score(
   file: ConformanceFile,
-  outcomes: readonly VectorOutcome[]
+  outcomes: readonly VectorOutcome[],
+  spellings: readonly string[] = []
 ): ConformanceReport {
   const failed = new Set(outcomes.filter(o => !o.passed).map(o => o.id))
   const ran = new Set(outcomes.map(o => o.id))
   const errorIds = file.conformanceLevels.errorCases
   const levelOf = new Map(file.vectors.map(v => [v.id, v.conformanceLevel]))
+  const unclaimed = new Set(
+    file.vectors.filter(v => !spellingClaimed(v.profiles, spellings)).map(v => v.id)
+  )
   const wrong = outcomes.filter(o => !o.passed && o.rejected !== true && !errorIds.includes(o.id))
   const levels = LEVELS.map(({ level, name }) => {
-    const ids = [...idsForLevel(file.conformanceLevels, level), ...errorIds]
+    const ids = [...requiredIds(file, level, spellings), ...errorIds]
     const failing = ids.filter(id => failed.has(id) || !ran.has(id))
-    const wrongAbove = wrong.filter(o => (levelOf.get(o.id) ?? 1) > level).map(o => o.id)
+    const wrongAbove = wrong
+      .filter(o => (levelOf.get(o.id) ?? 1) > level || unclaimed.has(o.id))
+      .map(o => o.id)
     return {
       level,
       name,
@@ -507,8 +519,8 @@ export function score(
     (highest, l) => (l.passed && highest === l.level - 1 ? l.level : highest),
     0
   )
-  const records = profileOutcome(file, outcomes, highestLevel, 'record')
-  const descriptions = profileOutcome(file, outcomes, highestLevel, 'description')
+  const records = profileOutcome(file, outcomes, highestLevel, 'record', spellings)
+  const descriptions = profileOutcome(file, outcomes, highestLevel, 'description', spellings)
   return {
     specVersion: file.specVersion,
     outcomes,
@@ -528,12 +540,13 @@ function profileOutcome(
   file: ConformanceFile,
   outcomes: readonly VectorOutcome[],
   highestLevel: number,
-  check: 'record' | 'description'
+  check: 'record' | 'description',
+  spellings: readonly string[]
 ): ProfileOutcome | undefined {
   const checked = outcomes.filter(o => o[check] !== undefined)
   if (checked.length === 0) return undefined
   const atLevel = (level: number) => {
-    const ids = new Set(level === 0 ? [] : idsForLevel(file.conformanceLevels, level))
+    const ids = new Set(level === 0 ? [] : requiredIds(file, level, spellings))
     const required = checked.filter(o => ids.has(o.id))
     return { required, failing: required.filter(o => o[check]?.passed !== true).map(o => o.id) }
   }
@@ -572,7 +585,7 @@ export async function runConformance(
         : judge(vector, response, options)
     outcomes.push(outcome)
   }
-  return score(file, outcomes)
+  return score(file, outcomes, options.spellings)
 }
 
 /** The Markdown badge for a level, as `/spec/conformance/` gives it. */

@@ -33,7 +33,7 @@ export {
   requiredAt,
   runClaims
 } from './claims'
-export { LEVELS, idsForLevel, levelsOf } from './levels'
+export { LEVELS, idsForLevel, levelsOf, requiredIds, spellingClaimed } from './levels'
 export type {
   AdapterResponse,
   ConformanceReport,

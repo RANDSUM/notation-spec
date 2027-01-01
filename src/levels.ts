@@ -23,8 +23,11 @@ export function idsForLevel(levels: ConformanceLevels, level: number): readonly 
  * required at every level. The vectors file stores the result; this checks it.
  */
 export function levelsOf(vectors: readonly ConformanceVector[]): ConformanceLevels {
+  // A vector of a spelling profile is required only with the profile (Section C4).
   const upTo = (level: number): number[] =>
-    vectors.filter(v => !v.expectedError && v.conformanceLevel <= level).map(v => v.id)
+    vectors
+      .filter(v => !v.expectedError && v.profiles === undefined && v.conformanceLevel <= level)
+      .map(v => v.id)
   return {
     level1_core: upTo(1),
     level2_vtt: upTo(2),
@@ -32,4 +35,37 @@ export function levelsOf(vectors: readonly ConformanceVector[]): ConformanceLeve
     level4_full: upTo(4),
     errorCases: vectors.filter(v => v.expectedError).map(v => v.id)
   }
+}
+
+/** True when `profiles` is absent or names a spelling profile in `spellings` (Section C3.4). */
+export function spellingClaimed(
+  profiles: readonly string[] | undefined,
+  spellings: readonly string[]
+): boolean {
+  return profiles === undefined || profiles.some(p => spellings.includes(p))
+}
+
+/**
+ * The result vectors a level requires of an implementation that claims
+ * `spellings`: the level's own, and those of the claimed spelling profiles at
+ * or below the level.
+ */
+export function requiredIds(
+  file: {
+    readonly vectors: readonly ConformanceVector[]
+    readonly conformanceLevels: ConformanceLevels
+  },
+  level: number,
+  spellings: readonly string[] = []
+): readonly number[] {
+  const spelled = file.vectors
+    .filter(
+      v =>
+        !v.expectedError &&
+        v.profiles !== undefined &&
+        v.conformanceLevel <= level &&
+        spellingClaimed(v.profiles, spellings)
+    )
+    .map(v => v.id)
+  return [...idsForLevel(file.conformanceLevels, level), ...spelled]
 }

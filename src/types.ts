@@ -96,6 +96,12 @@ export interface ConformanceVector {
   readonly section: string
   /** Lowest conformance level that requires this vector. */
   readonly conformanceLevel: number
+  /**
+   * On a vector whose notation uses an alternative spelling, the spelling
+   * profiles that cover it (RDN Conformance 1.0.0 Section C3.4). Such a vector
+   * is required only of an implementation that claims one of them.
+   */
+  readonly profiles?: readonly string[]
   /** The die values the initial pool rolls. Absent on error vectors. */
   readonly seedRolls?: readonly number[]
   /** Expected dice pool after all modifiers. Absent on error vectors. Null when indeterminate. */
@@ -213,6 +219,8 @@ export interface ClaimTest {
    * its level names the feature it exercises. Absent: required at every level.
    */
   readonly conformanceLevel?: number
+  /** The spelling profiles that cover the test's alternative spellings (Section C3.4). */
+  readonly profiles?: readonly string[]
   readonly notation?: string
   readonly notations?: readonly string[]
   /** The die values in the order they are drawn: the initial pool, then every die a modifier rolls. */

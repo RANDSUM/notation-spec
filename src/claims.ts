@@ -7,6 +7,7 @@ import {
   type VectorRequest
 } from './runner'
 import { chiSquared, LOWER_TAIL_DF, MIN_EXPECTED, SIGNIFICANCE } from './stats'
+import { spellingClaimed } from './levels'
 import type { Claim, ClaimTest, ClaimsFile, ExpectedResult } from './types'
 
 /**
@@ -62,6 +63,8 @@ export interface ClaimsOptions {
   readonly descriptions?: boolean
   /** Run the Seeded profile's tests (Section 10.9.3). */
   readonly seeded?: boolean
+  /** The spelling profiles claimed, whose tests are then required (Section C3.4). */
+  readonly spellings?: readonly string[]
 }
 
 /**
@@ -432,7 +435,13 @@ function answerOf(response: AdapterResponse): string {
 }
 
 /** Whether `level` requires `test`: rejections at every level, the rest from their own. */
-export function requiredAt(test: ClaimTest, level: number): boolean {
+export function requiredAt(
+  test: ClaimTest,
+  level: number,
+  spellings: readonly string[] = []
+): boolean {
+  // A test of a spelling profile not claimed is not required (Section C3.4)
+  if (!spellingClaimed(test.profiles, spellings)) return false
   if (test.kind === 'reject' || test.expectRejected === true) return true
   return (test.conformanceLevel ?? 1) <= level
 }
@@ -448,9 +457,10 @@ export function judgeTest(
   test: ClaimTest,
   responses: readonly AdapterResponse[],
   level = 4,
-  described = true
+  described = true,
+  spellings: readonly string[] = []
 ): TestOutcome {
-  const required = requiredAt(test, level)
+  const required = requiredAt(test, level, spellings)
   const base = {
     id: test.id,
     kind: test.kind,
@@ -612,7 +622,7 @@ export async function runClaims(
     const crashed = responses.find(r => r.error?.startsWith('adapter failed:') === true)
     const judged = (described: boolean): TestOutcome =>
       crashed === undefined
-        ? judgeTest(test, responses, level, described)
+        ? judgeTest(test, responses, level, described, options.spellings)
         : {
             id: test.id,
             kind: test.kind,
@@ -620,7 +630,7 @@ export async function runClaims(
             claims: test.claims,
             level: test.conformanceLevel ?? 1,
             ...(test.expectRejected === true ? { expectRejected: true as const } : {}),
-            required: requiredAt(test, level),
+            required: requiredAt(test, level, options.spellings),
             status: 'fail',
             reason: crashed.error ?? 'adapter failed'
           }
