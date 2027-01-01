@@ -1,5 +1,11 @@
 # @randsum/notation-spec
 
+## 0.11.1
+
+### Patch Changes
+
+- The runner compares RDN 1.0.0's `function` record nodes by their `name`, `operand` and `value`; it compared only their `kind`, so any function node passed. `RecordNode` gains the `function` kind and the `/` operator, and a node's value may be a `RecordFraction` (`numerator`, `denominator`), as Section C3.1 and the conformance schema already said; `RecordValue` and `RecordFraction` are exported.
+
 ## 0.11.0
 
 ### Minor Changes

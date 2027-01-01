@@ -278,6 +278,7 @@ const NODE_FIELDS: Readonly<Record<string, readonly string[]>> = {
   parenthesis: ['operand', 'value'],
   operation: ['operator', 'left', 'right', 'value'],
   multiplyTotal: ['factor', 'operand', 'value'],
+  function: ['name', 'operand', 'value'],
   group: ['members', 'steps', 'value']
 }
 
@@ -357,6 +358,7 @@ export function hasDescriptions(record: RollRecordJson): boolean {
       case 'negate':
       case 'parenthesis':
       case 'multiplyTotal':
+      case 'function':
         return inNode(node.operand)
       case 'operation':
         return inNode(node.left) || inNode(node.right)

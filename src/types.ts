@@ -24,19 +24,40 @@ export interface RecordStep {
 }
 
 /** A node of a roll record's expression tree, with the value it produced (Section 10.9). */
+/**
+ * A fraction in lowest terms with a positive denominator: a node's value within the
+ * argument of `floor`, `ceil` or `round` (RDN 1.0.0, Section C3.1).
+ */
+export interface RecordFraction {
+  readonly numerator: number
+  readonly denominator: number
+}
+
+/** A node's value: an integer, null for string faces, or a fraction (RDN 1.0.0). */
+export type RecordValue = number | RecordFraction | null
+
 export type RecordNode =
   | { readonly kind: 'dice'; readonly pool: number; readonly value: number | null }
-  | { readonly kind: 'number'; readonly value: number | null }
-  | { readonly kind: 'negate'; readonly operand: RecordNode; readonly value: number | null }
-  | { readonly kind: 'parenthesis'; readonly operand: RecordNode; readonly value: number | null }
+  | { readonly kind: 'number'; readonly value: RecordValue }
+  | { readonly kind: 'negate'; readonly operand: RecordNode; readonly value: RecordValue }
+  | { readonly kind: 'parenthesis'; readonly operand: RecordNode; readonly value: RecordValue }
   | {
       readonly kind: 'operation'
-      readonly operator: '+' | '-' | '*' | '//' | '%'
+      /** `/` is RDN 1.0.0's exact division, within a rounding function's argument. */
+      readonly operator: '+' | '-' | '*' | '/' | '//' | '%'
       readonly left: RecordNode
       readonly right: RecordNode
+      readonly value: RecordValue
+    }
+  | {
+      /** RDN 1.0.0: `floor(`, `ceil(`, `round(` or `abs(`, named in lowercase. */
+      readonly kind: 'function'
+      readonly name: 'floor' | 'ceil' | 'round' | 'abs'
+      readonly operand: RecordNode
       readonly value: number | null
     }
   | {
+      /** RDN 0.15.0 only: `**N`, retired in 1.0.0. */
       readonly kind: 'multiplyTotal'
       readonly factor: number
       readonly operand: RecordNode
