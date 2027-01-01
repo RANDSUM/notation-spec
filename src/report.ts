@@ -1,7 +1,7 @@
 import type { ClaimsReport, TestOutcome } from './claims'
 import type { ClaimsFile, ConformanceFile } from './types'
 import { LEVELS } from './levels'
-import { LEXICON_VERSION, lex, TOKENS } from './lex'
+import { LEXER, LEXER_1_0, type Lexer } from './lex'
 import { badgeMarkdown, type ConformanceReport } from './runner'
 
 /** Counts of one layer (a conformance level) of a run. */
@@ -90,8 +90,8 @@ const BASE = new Set(['Standard', 'Plus', 'Minus', 'Multiply'])
 const ALTERNATIVE = 'Alternative spellings'
 
 /** The features a notation uses, or undefined when the lexicon cannot read it. */
-function featuresOf(notation: string): ReadonlySet<string> | undefined {
-  const tokens = lex(notation)
+function featuresOf(lexer: Lexer, notation: string): ReadonlySet<string> | undefined {
+  const tokens = lexer.lex(notation)
   return typeof tokens === 'number'
     ? undefined
     : new Set(tokens.flatMap(t => (t.feature === undefined ? [] : [t.feature])))
@@ -103,7 +103,8 @@ function featureSummaries(
   report: ConformanceReport,
   claims: ClaimsReport | undefined
 ): readonly FeatureSummary[] {
-  if (file.specVersion !== LEXICON_VERSION) return []
+  const lexer = [LEXER, LEXER_1_0].find(l => l.version === file.specVersion)
+  if (lexer === undefined) return []
   type Item = {
     readonly features: ReadonlySet<string>
     readonly status: 'pass' | 'rejected' | 'wrong'
@@ -112,13 +113,13 @@ function featureSummaries(
   const items: Item[] = []
   for (const v of file.vectors) {
     const o = outcome.get(v.id)
-    const features = featuresOf(v.notation)
+    const features = featuresOf(lexer, v.notation)
     if (v.expectedError === true || o === undefined || features === undefined) continue
     items.push({ features, status: o.passed ? 'pass' : o.rejected === true ? 'rejected' : 'wrong' })
   }
   for (const t of claims?.tests ?? []) {
     if (isRejection(t) || t.status === 'skip' || t.unchecked === true) continue
-    const each = t.notation.split(' = ').map(featuresOf)
+    const each = t.notation.split(' = ').map(n => featuresOf(lexer, n))
     if (each.some(f => f === undefined)) continue
     const features = new Set(each.flatMap(f => [...(f ?? [])]))
     const reason = t.reason ?? ''
@@ -129,7 +130,7 @@ function featureSummaries(
     items.push({ features, status: t.status === 'pass' ? 'pass' : rejected ? 'rejected' : 'wrong' })
   }
   const levels = new Map<string, number>()
-  for (const t of TOKENS) {
+  for (const t of lexer.tokens) {
     const name = t.kind === 'alternative' ? ALTERNATIVE : t.feature
     levels.set(name, Math.min(levels.get(name) ?? t.level, t.level))
   }

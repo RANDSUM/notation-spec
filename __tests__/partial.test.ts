@@ -6,13 +6,14 @@
  */
 import { describe, expect, test } from 'bun:test'
 import { evaluate } from '../examples/randsum-roller/evaluate'
-import { lex } from '../src/lex'
+import { LEXER_1_0, lex } from '../src/lex'
 import { runClaims } from '../src/claims'
 import { formatSummary, summarize } from '../src/report'
 import { type Evaluate, runConformance } from '../src/runner'
 import type { ClaimsFile, ConformanceFile } from '../src/types'
 import claimsJson from '../claims/v0.15.0.json'
 import vectorsJson from '../vectors/v0.15.0.json'
+import vectors1 from '../vectors/v1.0.0.json'
 
 const VECTORS = vectorsJson as ConformanceFile
 const CLAIMS = claimsJson as ClaimsFile
@@ -76,5 +77,25 @@ describe('partial conformance', () => {
     expect(summary.conformant).toBe(true)
     expect(summary.partial).toBeUndefined()
     expect(summary.features.every(f => f.supported)).toBe(true)
+  }, 60_000)
+
+  test('RDN 1.0.0 vectors are judged by the 1.0.0 lexicon', async () => {
+    const file = vectors1 as ConformanceFile
+    // The vectors' own answers, refusing every notation that uses Keep.
+    const oracle: Evaluate = request => {
+      const v = file.vectors.find(x => x.id === request.id)
+      const tokens = LEXER_1_0.lex(request.notation)
+      if (v === undefined || v.expectedError === true) return { id: request.id, error: 'invalid' }
+      if (typeof tokens === 'number' || tokens.some(t => t.feature === 'Keep'))
+        return { id: request.id, error: 'not supported' }
+      return v.expectedResults === undefined
+        ? { id: request.id, pool: v.expectedPool ?? [], total: v.expectedTotal ?? null }
+        : { id: request.id, results: v.expectedResults }
+    }
+    const summary = summarize(file, await runConformance(file, oracle), undefined, undefined, 4)
+    expect(summary.highestLevel).toBe(0)
+    expect(summary.features.find(f => f.feature === 'Keep')?.supported).toBe(false)
+    expect(summary.features.find(f => f.feature === 'Drop')?.supported).toBe(true)
+    expect(summary.partial).toMatch(/^RDN 1\.0\.0 partially conformant: .*Drop/)
   }, 60_000)
 })

@@ -5086,8 +5086,8 @@
       "reason": "Describes a statement made about an implementation, not its behavior through the adapter; rdn-conformance prints the statement from a run, and __tests__/partial.test.ts checks how."
     },
     {
-      "id": "C2#11",
-      "text": "All of Table 8.9's spellings count as one feature, Alternative spellings.",
+      "id": "C2#13",
+      "text": "All of the alternative spellings of Section 9 of [RDN] count as one feature, Alternative spellings.",
       "check": "declaration",
       "reason": "Describes a statement made about an implementation, not its behavior through the adapter; rdn-conformance prints the statement from a run, and __tests__/partial.test.ts checks how."
     },
@@ -5911,8 +5911,8 @@
       "reason": "Describes how the vectors are used, which rdn-conformance does."
     },
     {
-      "id": "C5#1",
-      "text": "The `rdn-conformance` runner, published in the `@randsum/notation-spec` npm package and in the specification repository [RDN-REPO], runs every vector against an implementation in any language and reports the highest level it reaches, with that level's badge (Section ??10.7):",
+      "id": "C5#19",
+      "text": "The `rdn-conformance` runner, published in the `@randsum/notation-spec` npm package and in the specification repository [RDN-REPO], runs every vector against an implementation in any language and reports the highest level it reaches, with that level's badge (Appendix CA):",
       "check": "document",
       "reason": "Describes the conformance process, its files and the runner, which the spec package's own tests check, not behavior an implementation shows through the adapter."
     },
@@ -6241,7 +6241,7 @@
       "reason": "Describes the document itself: its scope, structure, terms, classification or references, not behavior an implementation shows."
     }
   ],
-  "retired": [],
+  "retired": ["C2#11", "C5#1"],
   "tests": [
     {
       "id": 10001,
