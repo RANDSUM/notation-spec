@@ -254,8 +254,11 @@ export interface ClaimsFile {
   readonly $schema?: string
   readonly $id?: string
   readonly specVersion: string
-  /** The spec text the claims come from, relative to this package. */
-  readonly spec: string
+  /**
+   * The spec text the claims come from, relative to this package: one document,
+   * or from RDN 1.0.0 the core document and then RDN Conformance.
+   */
+  readonly spec: string | readonly string[]
   readonly claims: readonly Claim[]
   /** Ids of claims the spec no longer makes. Never handed out again. */
   readonly retired: readonly string[]

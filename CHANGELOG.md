@@ -1,5 +1,16 @@
 # @randsum/notation-spec
 
+## Unreleased
+
+- A draft of RDN 1.0.0 beside 0.15.0, from the January 2027 audit. The runner still bundles 0.15.0; 1.0.0 ships once the reference roller implements it.
+  - The specification is split into three documents: the core (`spec/v1.0.0.md`: lexical structure, expressions, dice, conditions, modifiers, alternative spellings, errors, levels, grammar and classification), RDN Conformance (`spec/conformance/v1.0.0.md`: claims, profiles, vectors, the adapter protocol, claim and randomness tests, the lexicon) and the informative Implementer's Guide (`spec/guide/v1.0.0.md`).
+  - New: the functions `floor`, `ceil`, `round` and `abs`, with exact division `/` inside the first three (Level 3); weighted counts, `#{>=7,10*2}` (Level 4); reserved letters, symbols and names, so later versions and dialects never change a valid notation (Section 4.5); dialects declared as `name:` at the start of a notation, with overlay files and a registry in the lexicon (Appendix C).
+  - Changed: Keep Middle moves to Level 4; the other tools' spellings belong to no level and are claimed as spelling profiles (`foundry`, `roll20`, `d20`, `rpg-dice-roller`) beside one, each at the level of the RDN form it stands for; a one-member pool group takes no Keep or Drop; `**` and geometric dice (`gN`) are retired and reserved.
+  - `lexicon/v1.0.0.json` records each token's `since` and, for a retired token, `retired` and `replacedBy`; each spelling's `origins`; the `reserved` characters; and the registered `dialects`. `schema/dialect.schema.json` describes an overlay, and `dialects/caith/v1.0.0.json` is the first.
+  - `vectors/v1.0.0.json` has 208 vectors: the 180 of 0.15.0, with `**` and `gN` now errors, Keep Middle at Level 4 and spellings tagged with `profiles`, and 28 new ones for functions, weighted counts, one-member groups and reserved characters. Records gain a `function` node and fractions.
+  - `claims/v1.0.0.json` takes its claims from the core and RDN Conformance (ids such as `C3.4#2` and `conformance-abstract#1`), with 1,474 claim tests.
+  - `src/lex.ts` builds a lexer from either lexicon (`createLexer`), which reads functions, skips retired tokens and names the spelling profiles a notation uses. `__tests__/rdn-1.0.test.ts` holds the 1.0.0 files to the 1.0.0 text.
+
 ## 0.10.3
 
 ### Patch Changes

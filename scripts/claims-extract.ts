@@ -11,7 +11,10 @@
  */
 
 export interface SpecClaim {
-  /** The section number as the spec writes it: `6.5.2`, `F`, `G.3`, `Abstract`. */
+  /**
+   * The section number as the document writes it: `6.5.2`, `F`, `G.3`, `C3.1`,
+   * or for an unnumbered section its first word (`abstract`), after any prefix.
+   */
   readonly section: string
   /** The claim's text, whitespace collapsed. Matching is by this text. */
   readonly text: string
@@ -26,15 +29,17 @@ export function normalize(text: string): string {
   return text.replace(/\s+/g, ' ').trim()
 }
 
-function sectionOf(heading: string): string {
+function sectionOf(heading: string, unnumberedPrefix: string): string {
   const title = heading.replace(/^#+\s*/, '').trim()
-  const appendix = /^Appendix ([A-Z])\b/.exec(title)
+  const appendix = /^Appendix ([A-Z]{1,2})\b/.exec(title)
   if (appendix) return appendix[1] as string
-  const numbered = /^(\d+(?:\.\d+)*|[A-Z]\.\d+(?:\.\d+)*)\.?\s/.exec(title)
+  // `6.5.2`, `G.3` (an appendix's subsection) and `C3.1` (RDN Conformance).
+  const numbered = /^(\d+(?:\.\d+)*|[A-Z]\.\d+(?:\.\d+)*|C\d+(?:\.\d+)*)\.?\s/.exec(title)
   if (numbered) return numbered[1] as string
   // An unnumbered section (Abstract, Status of This Document) is keyed by its
-  // first word, so a claim id never holds a space.
-  return (title.split(/[\s']/)[0] ?? title).toLowerCase()
+  // first word, so a claim id never holds a space. A second document prefixes
+  // it, so its Abstract and the first document's never share ids.
+  return unnumberedPrefix + (title.split(/[\s']/)[0] ?? title).toLowerCase()
 }
 
 /** Splits prose into sentences, keeping code spans and abbreviations whole. */
@@ -86,7 +91,11 @@ function abnfRules(lines: readonly string[]): readonly string[] {
   return rules
 }
 
-export function extractClaims(markdown: string): readonly SpecClaim[] {
+/**
+ * The claims of one document. `unnumberedPrefix` keys its unnumbered sections
+ * (RDN Conformance uses `conformance-`, so its Abstract is `conformance-abstract`).
+ */
+export function extractClaims(markdown: string, unnumberedPrefix = ''): readonly SpecClaim[] {
   const body = markdown.replace(/^---\n[\s\S]*?\n---\n/, '')
   const lines = body.split('\n')
   const claims: SpecClaim[] = []
@@ -155,7 +164,7 @@ export function extractClaims(markdown: string): readonly SpecClaim[] {
       flush()
       const level = (heading[1] as string).length
       while ((headings[headings.length - 1]?.level ?? 0) >= level) headings.pop()
-      const section = sectionOf(line)
+      const section = sectionOf(line, unnumberedPrefix)
       headings.push({
         level,
         section,

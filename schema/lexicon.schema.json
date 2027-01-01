@@ -61,12 +61,74 @@
       "items": {
         "$ref": "#/$defs/token"
       }
+    },
+    "reserved": {
+      "description": "The characters and names RDN keeps for future versions and dialects (RDN 1.0.0 Section 4.5); notation that holds one outside annotation or face text is an error.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["letters", "symbols", "names"],
+      "properties": {
+        "letters": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]$"
+          }
+        },
+        "symbols": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1
+          }
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "dialects": {
+      "description": "The registered dialects (RDN 1.0.0 Appendix C.2) and their overlay files.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "overlay", "since", "status", "contact"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "overlay": {
+            "type": "string"
+          },
+          "since": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          },
+          "status": {
+            "enum": ["provisional", "registered", "retired"]
+          },
+          "contact": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      }
     }
   },
   "$defs": {
     "feature": {
       "type": "object",
-      "required": ["name", "status", "stage", "verb", "channel", "priority"],
+      "required": ["name", "status", "stage", "verb", "channel"],
       "additionalProperties": false,
       "properties": {
         "name": {
@@ -88,7 +150,12 @@
           "enum": ["pool", "total"]
         },
         "priority": {
-          "type": "integer"
+          "type": "integer",
+          "description": "Before RDN 0.10.0 ran modifiers in written order, the order they ran in. Absent from later lexicons."
+        },
+        "section": {
+          "type": "string",
+          "pattern": "^\\d+(\\.\\d+)*$"
         }
       }
     },
@@ -106,7 +173,16 @@
           "type": "string"
         },
         "kind": {
-          "enum": ["die", "modifier", "alternative", "operator", "group", "directive", "annotation"]
+          "enum": [
+            "die",
+            "modifier",
+            "alternative",
+            "operator",
+            "group",
+            "directive",
+            "annotation",
+            "function"
+          ]
         },
         "feature": {
           "description": "The die type, feature record or operator this token spells.",
@@ -125,7 +201,7 @@
           "type": "string"
         },
         "level": {
-          "description": "The lowest conformance level that requires this token (Table 10.1).",
+          "description": "The lowest conformance level that requires this token (Table 10.1 up to RDN 0.15.0, Table 11.1 from 1.0.0). An alternative spelling has the level of the RDN form it stands for.",
           "enum": [1, 2, 3, 4]
         },
         "section": {
@@ -180,6 +256,42 @@
         "trailing": {
           "description": "The token matches only where nothing but further tokens of the same rule follows it.",
           "const": true
+        },
+        "since": {
+          "description": "The RDN version the token arrived in (RDN 1.0.0 Appendix C.3); for an alternative spelling whose literals arrived apart, the version of each literal.",
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d+\\.\\d+\\.\\d+$"
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$"
+              }
+            }
+          ]
+        },
+        "retired": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "description": "The RDN version that retired the token. A retired token is kept for the record and MUST NOT be matched."
+        },
+        "replacedBy": {
+          "description": "What a retired token's users write instead.",
+          "type": "string"
+        },
+        "origins": {
+          "description": "For an alternative spelling: the spelling profiles (RDN 1.0.0 Section 9) each literal belongs to.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "enum": ["foundry", "roll20", "d20", "rpg-dice-roller"]
+            },
+            "minItems": 1
+          }
         }
       }
     }

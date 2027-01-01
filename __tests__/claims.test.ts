@@ -30,7 +30,7 @@ const cited = new Set(CLAIMS.tests.flatMap(t => t.claims))
 
 describe('claims/v0.15.0.json lists every claim of the spec', () => {
   test('the claims are the spec text, in order', () => {
-    const spec = readFileSync(join(import.meta.dir, '..', CLAIMS.spec), 'utf8')
+    const spec = readFileSync(join(import.meta.dir, '..', String(CLAIMS.spec)), 'utf8')
     const fromSpec = extractClaims(spec).map(c => `${c.section}  ${c.text}`)
     const fromFile = CLAIMS.claims.map(c => `${sectionOfId(c.id)}  ${c.text}`)
     expect(fromFile, `The spec text changed: run ${SYNC}`).toEqual(fromSpec)

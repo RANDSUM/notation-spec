@@ -19,8 +19,19 @@
       "pattern": "^\\d+\\.\\d+\\.\\d+$"
     },
     "spec": {
-      "description": "The spec text the claims come from, relative to the package root.",
-      "type": "string"
+      "description": "The spec text the claims come from, relative to the package root: one document, or from RDN 1.0.0 the core document and RDN Conformance, whose claim ids begin with C (or conformance- for its unnumbered sections).",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "claims": {
       "type": "array",
@@ -46,7 +57,7 @@
   "$defs": {
     "claimId": {
       "type": "string",
-      "pattern": "^(?:\\d+(?:\\.\\d+)*|[A-Z](?:\\.\\d+)*|[a-z]+)#\\d+$"
+      "pattern": "^(?:\\d+(?:\\.\\d+)*|[A-Z](?:\\.\\d+)*|C\\d+(?:\\.\\d+)*|[A-Z]{2}|[a-z]+(?:-[a-z]+)?)#\\d+$"
     },
     "claim": {
       "type": "object",
@@ -179,8 +190,14 @@
           "description": "On an accept test: the pool holds from min to max dice, inclusive; a null max is no upper bound.",
           "type": "array",
           "prefixItems": [
-            { "type": "integer", "minimum": 0 },
-            { "type": ["integer", "null"], "minimum": 0 }
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": ["integer", "null"],
+              "minimum": 0
+            }
           ],
           "items": false,
           "minItems": 2
@@ -188,7 +205,14 @@
         "expectTotalRange": {
           "description": "On an accept test: the total lies from min to max, inclusive; null on either side is no bound there.",
           "type": "array",
-          "prefixItems": [{ "type": ["integer", "null"] }, { "type": ["integer", "null"] }],
+          "prefixItems": [
+            {
+              "type": ["integer", "null"]
+            },
+            {
+              "type": ["integer", "null"]
+            }
+          ],
           "items": false,
           "minItems": 2
         },
@@ -249,6 +273,15 @@
             "exclusiveMinimum": 0
           },
           "minItems": 2
+        },
+        "profiles": {
+          "description": "On a test whose notation uses an alternative spelling, the spelling profiles that cover it (RDN Conformance 1.0.0 Section C3.4). Required only of an implementation that claims one of them.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": ["foundry", "roll20", "d20", "rpg-dice-roller"]
+          }
         }
       }
     }

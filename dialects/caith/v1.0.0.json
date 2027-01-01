@@ -1,0 +1,28 @@
+{
+  "$schema": "../../schema/dialect.schema.json",
+  "$id": "https://notation.randsum.dev/conformance/dialects/caith-v1.0.0.json",
+  "dialect": "caith",
+  "specVersion": "1.0.0",
+  "description": "The spellings that the Caith dice bot reads another way than RDN (Table 9.1). A notation that starts with caith: is read with these meanings; every other spelling keeps its RDN meaning.",
+  "status": "provisional",
+  "spellings": [
+    {
+      "form": "kN",
+      "meaning": "Keep the lowest N",
+      "rdn": "klN",
+      "example": { "notation": "caith:4d6k3", "rdn": "4d6kl3" }
+    },
+    {
+      "form": "DN",
+      "meaning": "Drop the highest N",
+      "rdn": "HN",
+      "example": { "notation": "caith:4d6D1", "rdn": "4d6H1" }
+    },
+    {
+      "form": "!N",
+      "meaning": "Explode on N or more",
+      "rdn": "!{>=N}",
+      "example": { "notation": "caith:4d10!9", "rdn": "4d10!{>=9}" }
+    }
+  ]
+}
